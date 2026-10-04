@@ -1,0 +1,11 @@
+﻿@using LapTrinhWeb_QuanLiBanXeMay.Models
+@model LoaiXe
+@{ ViewBag.Title = "Thêm loại xe"; }
+
+<h3 class="fw-bold mb-3">Thêm loại xe</h3>
+@using (Html.BeginForm())
+{
+    @Html.Partial("_Form")
+    <button type="submit" class="btn btn-primary">Lưu</button>
+    @Html.ActionLink("Quay lại", "Index", null, new { @class = "btn btn-secondary" })
+}

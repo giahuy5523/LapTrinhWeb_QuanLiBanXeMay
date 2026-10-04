@@ -1,0 +1,11 @@
+﻿@using LapTrinhWeb_QuanLiBanXeMay.Models
+@model KhuyenMai
+@{ ViewBag.Title = "Sửa khuyến mãi"; }
+
+<h3 class="fw-bold mb-3">Sửa khuyến mãi</h3>
+@using (Html.BeginForm())
+{
+    @Html.Partial("_Form")
+    <button type="submit" class="btn btn-primary">Cập nhật</button>
+    @Html.ActionLink("Quay lại", "Index", null, new { @class = "btn btn-secondary" })
+}

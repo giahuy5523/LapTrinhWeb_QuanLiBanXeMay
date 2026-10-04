@@ -1,0 +1,66 @@
+﻿@using LapTrinhWeb_QuanLiBanXeMay.Models
+@model TrangChuVM
+@{ ViewBag.Title = "Trang chủ"; }
+
+<!-- Banner -->
+<div id="banner" class="carousel slide mb-4" data-bs-ride="carousel">
+    <div class="carousel-inner rounded">
+        <div class="carousel-item active"><img src="~/Content/Img/slider_1.png" class="d-block w-100" alt="Banner 1"></div>
+        <div class="carousel-item"><img src="~/Content/Img/slider_2.png" class="d-block w-100" alt="Banner 2"></div>
+    </div>
+    <button class="carousel-control-prev" type="button" data-bs-target="#banner" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#banner" data-bs-slide="next">
+        <span class="carousel-control-next-icon"></span>
+    </button>
+</div>
+
+<!-- Danh mục sản phẩm -->
+<h3 class="text-center fw-bold my-4">DANH MỤC SẢN PHẨM</h3>
+<div class="row g-4">
+    @foreach (var l in Model.LoaiXes)
+    {
+        <div class="col-6 col-md-3">
+            <a class="card h-100 text-center text-decoration-none text-dark shadow-sm" href="@Url.Action("Index", "XeMay", new { loaiXeId = l.Id })">
+                <img src="~/Content/Img/@l.HinhAnh" class="card-img-top p-3" alt="@l.TenLoai">
+                <div class="card-body">
+                    <h6 class="card-title fw-bold mb-0">@l.TenLoai.ToUpper()</h6>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+<!-- Sản phẩm nổi bật -->
+<h3 class="text-center fw-bold my-4 mt-5">SẢN PHẨM NỔI BẬT</h3>
+<div class="row g-4">
+    @foreach (var x in Model.XeNoiBat)
+    {
+        var anh = x.AnhXes.OrderBy(a => a.Id).Select(a => a.DuongDan).DefaultIfEmpty("logo.jpg").ToList();
+        <div class="col-6 col-md-3">
+            <div class="card h-100 shadow-sm">
+                <a href="@Url.Action("ChiTiet", "XeMay", new { id = x.Id })">
+                    <img src="~/Content/Img/@anh[0]" class="card-img-top p-2" alt="@x.TenXe">
+                </a>
+                <div class="card-body">
+                    <small class="text-muted">VINFAST</small>
+                    <h5 class="card-title fw-bold">@x.TenXe</h5>
+                    <div class="fs-5 fw-bold text-danger">@x.GiaBan.ToString("N0")₫</div>
+                    @if (x.PhanTramGiam > 0)
+                    {
+                        <div>
+                            <del class="text-muted">@x.GiaGoc.ToString("N0")₫</del>
+                            <span class="badge bg-danger">-@x.PhanTramGiam%</span>
+                        </div>
+                    }
+                    <small class="text-muted">@anh.Count màu</small>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="text-center my-4">
+    <a href="@Url.Action("Index", "XeMay")" class="btn btn-primary px-4">XEM TẤT CẢ &raquo;</a>
+</div>

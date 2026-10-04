@@ -1,0 +1,35 @@
+﻿@using LapTrinhWeb_QuanLiBanXeMay.Models
+@model IEnumerable<LoaiXe>
+@{ ViewBag.Title = "Quản lý loại xe"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">Quản lý loại xe</h3>
+    @Html.ActionLink("+ Thêm loại xe", "Create", null, new { @class = "btn btn-primary" })
+</div>
+
+<table class="table table-bordered table-striped align-middle">
+    <thead class="table-dark">
+        <tr><th>#</th><th>Ảnh</th><th>Tên loại xe</th><th>Số xe</th><th>Hiển thị</th><th style="width:150px"></th></tr>
+    </thead>
+    <tbody>
+        @foreach (var l in Model)
+        {
+            <tr>
+                <td>@l.ThuTu</td>
+                <td><img src="~/Content/Img/@l.HinhAnh" width="70" alt="@l.TenLoai"></td>
+                <td>@l.TenLoai</td>
+                <td>@l.XeMays.Count</td>
+                <td>
+                    @if (l.HienThi)
+                    {<span class="badge bg-success">Hiện</span> }
+                    else
+                    { <span class="badge bg-secondary">Ẩn</span>}
+                </td>
+                <td>
+                    @Html.ActionLink("Sửa", "Edit", new { id = l.Id }, new { @class = "btn btn-warning btn-sm" })
+                    @Html.ActionLink("Xoá", "Delete", new { id = l.Id }, new { @class = "btn btn-danger btn-sm" })
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

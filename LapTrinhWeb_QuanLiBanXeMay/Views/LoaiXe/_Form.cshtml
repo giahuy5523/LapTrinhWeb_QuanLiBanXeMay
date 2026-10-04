@@ -1,0 +1,23 @@
+﻿@using LapTrinhWeb_QuanLiBanXeMay.Models
+@model LoaiXe
+
+@Html.AntiForgeryToken()
+@Html.HiddenFor(m => m.Id)
+
+<div class="mb-3">
+    @Html.LabelFor(m => m.TenLoai, new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.TenLoai, new { @class = "form-control" })
+    @Html.ValidationMessageFor(m => m.TenLoai, "", new { @class = "text-danger" })
+</div>
+<div class="mb-3">
+    @Html.LabelFor(m => m.HinhAnh, new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.HinhAnh, new { @class = "form-control" })
+</div>
+<div class="mb-3">
+    @Html.LabelFor(m => m.ThuTu, new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.ThuTu, new { @class = "form-control", type = "number" })
+</div>
+<div class="form-check mb-3">
+    @Html.CheckBoxFor(m => m.HienThi, new { @class = "form-check-input" })
+    @Html.LabelFor(m => m.HienThi, new { @class = "form-check-label" })
+</div>

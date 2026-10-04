@@ -1,0 +1,83 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title - VinFast Giải Pháp Việt</title>
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    @Scripts.Render("~/bundles/modernizr")
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="@Url.Action("Index", "TrangChu")">VinFast Giải Pháp Việt</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuChinh">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="menuChinh">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">@Html.ActionLink("Trang chủ", "Index", "TrangChu", null, new { @class = "nav-link" })</li>
+                    <li class="nav-item"><a class="nav-link" href="#">Giới thiệu</a></li>
+                    @Html.Action("MenuLoaiXe", "TrangChu")
+                    <li class="nav-item"><a class="nav-link" href="#">Dịch vụ</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Tin tức</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Quản lý</a>
+                        <ul class="dropdown-menu">
+                            <li>@Html.ActionLink("Loại xe", "Index", "LoaiXe", null, new { @class = "dropdown-item" })</li>
+                            <li>@Html.ActionLink("Khuyến mãi", "Index", "KhuyenMai", null, new { @class = "dropdown-item" })</li>
+                        </ul>
+                    </li>
+                </ul>
+                <form class="d-flex" method="get" action="@Url.Action("Index", "XeMay")">
+                    <input class="form-control me-2" type="text" name="tuKhoa" placeholder="Tìm kiếm...">
+                    <button class="btn btn-outline-light" type="submit">Tìm</button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        @if (TempData["ThongBao"] != null)
+        {
+            <div class="alert alert-success">@TempData["ThongBao"]</div>
+        }
+        @if (TempData["Loi"] != null)
+        {
+            <div class="alert alert-danger">@TempData["Loi"]</div>
+        }
+
+        @RenderBody()
+    </div>
+
+    <footer class="bg-dark text-light mt-5 py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <h6 class="fw-bold">CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ GIẢI PHÁP VIỆT ZOZ</h6>
+                    <p class="mb-1">Số 20-E3 Đường DN4-1, P. Đông Hưng Thuận, TP. HCM</p>
+                    <p class="mb-1">Hotline: 0977 013 338</p>
+                    <p class="mb-1">Email: support@vinfastgiaiphapviet.vn</p>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <h6 class="fw-bold">CHÍNH SÁCH</h6>
+                    <p class="mb-1"><a class="text-light text-decoration-none" href="#">Chính sách bảo hành</a></p>
+                    <p class="mb-1"><a class="text-light text-decoration-none" href="#">Chính sách đổi trả</a></p>
+                    <p class="mb-1"><a class="text-light text-decoration-none" href="#">Chính sách mua hàng</a></p>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <h6 class="fw-bold">DỊCH VỤ</h6>
+                    <p class="mb-1">Hỗ trợ 24/7 - Thu cũ đổi mới</p>
+                    <p class="mb-1">Sản phẩm chính hãng 100%</p>
+                </div>
+            </div>
+            <hr class="border-secondary" />
+            <small>&copy; @DateTime.Now.Year - VinFast Giải Pháp Việt</small>
+        </div>
+    </footer>
+
+    @Scripts.Render("~/bundles/jquery")
+    <script src="~/Content/bootstrap.bundle.min.js"></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

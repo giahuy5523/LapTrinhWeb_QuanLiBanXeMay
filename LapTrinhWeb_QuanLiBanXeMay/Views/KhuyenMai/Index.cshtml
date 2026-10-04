@@ -1,0 +1,31 @@
+﻿@using LapTrinhWeb_QuanLiBanXeMay.Models
+@model IEnumerable<KhuyenMai>
+@{ ViewBag.Title = "Quản lý khuyến mãi"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">Quản lý khuyến mãi</h3>
+    @Html.ActionLink("+ Thêm khuyến mãi", "Create", null, new { @class = "btn btn-primary" })
+</div>
+
+<table class="table table-bordered table-striped align-middle">
+    <thead class="table-dark">
+        <tr><th>Tên</th><th>Giảm</th><th>Thời gian</th><th>Số xe</th><th>Tình trạng</th><th style="width:150px"></th></tr>
+    </thead>
+    <tbody>
+        @foreach (var k in Model)
+        {
+            var mau = k.TinhTrang == "Đang diễn ra" ? "success" : (k.TinhTrang == "Sắp diễn ra" ? "info" : "secondary");
+            <tr>
+                <td>@k.TenKhuyenMai</td>
+                <td>-@k.PhanTramGiam%</td>
+                <td>@k.NgayBatDau.ToString("dd/MM/yyyy") → @k.NgayKetThuc.ToString("dd/MM/yyyy")</td>
+                <td>@k.XeMays.Count</td>
+                <td><span class="badge bg-@mau">@k.TinhTrang</span></td>
+                <td>
+                    @Html.ActionLink("Sửa", "Edit", new { id = k.Id }, new { @class = "btn btn-warning btn-sm" })
+                    @Html.ActionLink("Xoá", "Delete", new { id = k.Id }, new { @class = "btn btn-danger btn-sm" })
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

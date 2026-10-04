@@ -1,0 +1,14 @@
+﻿@using LapTrinhWeb_QuanLiBanXeMay.Models
+@model IEnumerable<LoaiXe>
+
+<li class="nav-item dropdown">
+    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Sản phẩm</a>
+    <ul class="dropdown-menu">
+        <li>@Html.ActionLink("Tất cả sản phẩm", "Index", "XeMay", null, new { @class = "dropdown-item" })</li>
+        <li><hr class="dropdown-divider"></li>
+        @foreach (var l in Model)
+        {
+            <li><a class="dropdown-item" href="@Url.Action("Index", "XeMay", new { loaiXeId = l.Id })">@l.TenLoai</a></li>
+        }
+    </ul>
+</li>

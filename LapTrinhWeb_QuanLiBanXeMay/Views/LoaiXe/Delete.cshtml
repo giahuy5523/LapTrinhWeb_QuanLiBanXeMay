@@ -1,0 +1,12 @@
+﻿@using LapTrinhWeb_QuanLiBanXeMay.Models
+@model LoaiXe
+@{ ViewBag.Title = "Xoá loại xe"; }
+
+<h3 class="fw-bold mb-3">Xoá loại xe</h3>
+<div class="alert alert-warning">Bạn chắc chắn muốn xoá <b>@Model.TenLoai</b>? (hiện có @Model.XeMays.Count xe)</div>
+@using (Html.BeginForm())
+{
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn-danger">Xoá</button>
+    @Html.ActionLink("Huỷ", "Index", null, new { @class = "btn btn-secondary" })
+}
