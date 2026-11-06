@@ -14,7 +14,7 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>LapTrinhWeb_QuanLiBanXeMay</RootNamespace>
     <AssemblyName>LapTrinhWeb_QuanLiBanXeMay</AssemblyName>
-    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <MvcBuildViews>false</MvcBuildViews>
     <UseIISExpress>true</UseIISExpress>
     <Use64BitIISExpress />
@@ -249,4 +249,79 @@
     </PropertyGroup>
     <Error Condition="!Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props'))" />
   </Target>
+  <ItemGroup>
+    <Reference Include="EntityFramework">
+      <HintPath>..\packages\EntityFramework.5.0.0\lib\net45\EntityFramework.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Transactions" />
+    <Compile Include="Models\GiaHuyViewModels.cs" />
+    <Compile Include="Models\QuanLyXeDien.Context.cs" />
+    <EmbeddedResource Include="Models\QuanLyXeDien.csdl" />
+    <EmbeddedResource Include="Models\QuanLyXeDien.ssdl" />
+    <EmbeddedResource Include="Models\QuanLyXeDien.msl" />
+    <None Include="Models\QuanLyXeDien.edmx" />
+    <Content Include="ConnectionStrings.example.config" />
+    <Content Include="ConnectionStrings.config" Condition="Exists('ConnectionStrings.config')" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Controllers\Bai1Controller.cs" />
+    <Content Include="Views\Shared\_LayoutBai1.cshtml" />
+    <Content Include="Views\Shared\_MenuBai1.cshtml" />
+    <Content Include="Views\Shared\_GioHangBai1.cshtml" />
+    <Content Include="Views\Bai1\Index.cshtml" />
+    <Content Include="Views\Bai1\GioHang.cshtml" />
+    <Content Include="Views\Bai1\DatHang.cshtml" />
+    <Content Include="Views\Bai1\DonHang.cshtml" />
+    <Content Include="Views\Bai1\ChiTiet.cshtml" />
+    <Content Include="Views\Bai1\DoanhThu.cshtml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Content\Bai1.css" />
+    <Content Include="Scripts\Bai1.js" />
+    <Content Include="Content\Reference\bevietnampro-regular.woff" />
+    <Content Include="Content\Reference\bevietnampro-semibold.woff" />
+    <Content Include="Content\Reference\evo.jpg" />
+    <Content Include="Content\Reference\evolite.jpg" />
+    <Content Include="Content\Reference\feliz.jpg" />
+    <Content Include="Content\Reference\flashsale-hot.png" />
+    <Content Include="Content\Reference\icon-account.png" />
+    <Content Include="Content\Reference\icon-cart.png" />
+    <Content Include="Content\Reference\icon-search.png" />
+    <Content Include="Content\Reference\logo.png" />
+    <Content Include="Content\Reference\motio.jpg" />
+    <Content Include="Content\Reference\news-1.jpg" />
+    <Content Include="Content\Reference\news-2.png" />
+    <Content Include="Content\Reference\news-3.jpg" />
+    <Content Include="Content\Reference\news-4.png" />
+    <Content Include="Content\Reference\policies_icon_1.png" />
+    <Content Include="Content\Reference\policies_icon_2.png" />
+    <Content Include="Content\Reference\policies_icon_3.png" />
+    <Content Include="Content\Reference\policies_icon_4.png" />
+    <Content Include="Content\Reference\season_coll_1_img.png" />
+    <Content Include="Content\Reference\season_coll_2_img.png" />
+    <Content Include="Content\Reference\season_coll_3_img.png" />
+    <Content Include="Content\Reference\season_coll_4_img.png" />
+    <Content Include="Content\Reference\slider_1.jpg" />
+    <Content Include="Content\Reference\slider_2.jpg" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Content\Reference\evoliteneo-den.jpg" />
+    <Content Include="Content\Reference\evoliteneo-do.jpg" />
+    <Content Include="Content\Reference\evoliteneo-trang.jpg" />
+    <Content Include="Content\Reference\evoneo-den.jpg" />
+    <Content Include="Content\Reference\evoneo-do.jpg" />
+    <Content Include="Content\Reference\evoneo-trang.jpg" />
+    <Content Include="Content\Reference\felizneo-trang.jpg" />
+    <Content Include="Content\Reference\felizneo-xam.jpg" />
+    <Content Include="Content\Reference\felizneo-xanhreu.jpg" />
+    <Content Include="Content\Reference\motio-hong.jpg" />
+    <Content Include="Content\Reference\motio-trang.jpg" />
+    <Content Include="Content\Reference\motio-vang.jpg" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Content\Reference\addthis-phone.svg" />
+    <Content Include="Content\Reference\addthis-zalo.svg" />
+    <Content Include="Content\Reference\addthis-messenger.svg" />
+  </ItemGroup>
 </Project>

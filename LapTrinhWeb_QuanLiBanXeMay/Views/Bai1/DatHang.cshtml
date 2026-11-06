@@ -1,0 +1,75 @@
+@model LapTrinhWeb_QuanLiBanXeMay.Models.CheckoutInput
+@using LapTrinhWeb_QuanLiBanXeMay.Models
+@{
+    Layout = "~/Views/Shared/_LayoutBai1.cshtml";
+    ViewBag.Title = "Xác nhận đặt hàng";
+    var cart = (CartPage)ViewBag.Cart;
+    var branch = cart.ChiNhanh.FirstOrDefault(x => x.MaChiNhanh == cart.MaChiNhanh);
+    decimal phiGiaoHang = branch == null ? 0 : branch.PhiGiaoHang;
+}
+
+<h1>Xác nhận đặt hàng</h1>
+<section class="panel">
+    <h2>Kiểm tra xe và giá</h2>
+    <p>Chi nhánh: @(branch == null ? "Đã ngừng hoạt động" : branch.TenChiNhanh)</p>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr><th>Xe / màu</th><th>Số lượng</th><th class="money">Thành tiền</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var xe in cart.Lines)
+                {
+                    <tr>
+                        <td>@xe.TenXe · @xe.TenMau</td>
+                        <td>@xe.SoLuong</td>
+                        <td class="money">@xe.ThanhTien.ToString("N0") đ</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p>Tiền xe: <strong>@cart.Tong.ToString("N0") đ</strong>. Phí giao tận nơi: <strong>@phiGiaoHang.ToString("N0") đ</strong>.</p>
+    <p>Nhận tại cửa hàng: <strong>@cart.Tong.ToString("N0") đ</strong> · Giao tận nơi: <strong>@((cart.Tong + phiGiaoHang).ToString("N0")) đ</strong>.</p>
+    <small>Giá và tồn kho được kiểm tra lại lúc lưu đơn.</small>
+</section>
+
+<section class="panel">
+    @using (Html.BeginForm("DatHang", "Bai1", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(x => x.Nonce)
+        @Html.ValidationSummary(false)
+
+        @Html.LabelFor(x => x.TenNguoiNhan)
+        @Html.TextBoxFor(x => x.TenNguoiNhan, new { @class = "form-control", maxlength = "100", required = "required" })
+        @Html.ValidationMessageFor(x => x.TenNguoiNhan)
+
+        @Html.LabelFor(x => x.DienThoai)
+        @Html.TextBoxFor(x => x.DienThoai, new { @class = "form-control", maxlength = "20", required = "required", type = "tel" })
+        @Html.ValidationMessageFor(x => x.DienThoai)
+
+        <fieldset class="mt-3">
+            <legend class="fs-6">Hình thức nhận xe</legend>
+            <label>@Html.RadioButtonFor(x => x.HinhThucNhan, "TaiCuaHang") Nhận tại cửa hàng · miễn phí giao</label>
+            <label>@Html.RadioButtonFor(x => x.HinhThucNhan, "GiaoTanNoi") Giao tận nơi</label>
+            @Html.ValidationMessageFor(x => x.HinhThucNhan)
+        </fieldset>
+
+        @Html.LabelFor(x => x.DiaChi)
+        @Html.TextBoxFor(x => x.DiaChi, new { @class = "form-control", maxlength = "300" })
+        @Html.ValidationMessageFor(x => x.DiaChi)
+
+        @Html.LabelFor(x => x.GhiChu)
+        @Html.TextAreaFor(x => x.GhiChu, new { @class = "form-control", maxlength = "500" })
+        @Html.ValidationMessageFor(x => x.GhiChu)
+
+        <label class="my-3">@Html.CheckBoxFor(x => x.XacNhan) Tôi xác nhận xe, màu, số lượng, giá và thông tin nhận xe.</label>
+        @Html.ValidationMessageFor(x => x.XacNhan)
+        <div class="actions">
+            <button class="btn btn-primary">Xác nhận và lưu đơn</button>
+            <a class="btn btn-outline-secondary" href="@Url.Action("GioHang")">Sửa giỏ hàng</a>
+            <a href="@Url.Action("DatHang")">Làm mới xác nhận</a>
+        </div>
+    }
+</section>

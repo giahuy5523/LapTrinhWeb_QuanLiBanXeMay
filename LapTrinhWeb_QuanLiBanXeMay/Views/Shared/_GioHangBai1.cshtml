@@ -1,0 +1,2 @@
+﻿@{ var asset = Url.Content("~/Content/Reference/"); }
+<a class="icon-button cart-icon" href="@Url.Action("GioHang", "Bai1")" aria-label="Giỏ hàng"><img src="@(asset)icon-cart.png" alt="" /><span>@(ViewBag.CartQuantity ?? 0)</span></a>
