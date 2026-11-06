@@ -1,6 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="..\packages\EntityFramework.6.5.2\build\EntityFramework.props" Condition="Exists('..\packages\EntityFramework.6.5.2\build\EntityFramework.props')" />
   <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -15,7 +14,7 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>LapTrinhWeb_QuanLiBanXeMay</RootNamespace>
     <AssemblyName>LapTrinhWeb_QuanLiBanXeMay</AssemblyName>
-    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <MvcBuildViews>false</MvcBuildViews>
     <UseIISExpress>true</UseIISExpress>
     <Use64BitIISExpress />
@@ -46,12 +45,6 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
-      <HintPath>..\packages\EntityFramework.6.5.2\lib\net45\EntityFramework.dll</HintPath>
-    </Reference>
-    <Reference Include="EntityFramework.SqlServer, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
-      <HintPath>..\packages\EntityFramework.6.5.2\lib\net45\EntityFramework.SqlServer.dll</HintPath>
-    </Reference>
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System" />
     <Reference Include="System.Data" />
@@ -128,18 +121,9 @@
     <Compile Include="App_Start\FilterConfig.cs" />
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Controllers\HomeController.cs" />
-    <Compile Include="Controllers\KhuyenMaiController.cs" />
-    <Compile Include="Controllers\LoaiXeController.cs" />
-    <Compile Include="Controllers\TrangChuController.cs" />
-    <Compile Include="Controllers\XeMayController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
-    <Compile Include="Models\DbXeMay.cs" />
-    <Compile Include="Models\KhuyenMai.cs" />
-    <Compile Include="Models\LoaiXe.cs" />
-    <Compile Include="Models\ViewModel.cs" />
-    <Compile Include="Models\XeMay.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -155,119 +139,10 @@
     <Content Include="Content\bootstrap-utilities.min.css" />
     <Content Include="Content\bootstrap-utilities.rtl.css" />
     <Content Include="Content\bootstrap-utilities.rtl.min.css" />
-    <Content Include="Content\bootstrap.bundle.min.js" />
     <Content Include="Content\bootstrap.css" />
     <Content Include="Content\bootstrap.min.css" />
     <Content Include="Content\bootstrap.rtl.css" />
     <Content Include="Content\bootstrap.rtl.min.css" />
-    <Content Include="Content\Img\anhallsp.jpg" />
-    <Content Include="Content\Img\DichVu.jpg" />
-    <Content Include="Content\Img\dong_cao_cap.png" />
-    <Content Include="Content\Img\dong_trung_cap.png" />
-    <Content Include="Content\Img\dong_xe_dap_dien.png" />
-    <Content Include="Content\Img\evo-den.jpg" />
-    <Content Include="Content\Img\evo-do.jpg" />
-    <Content Include="Content\Img\evo-trangxanhlamkimloai.jpg" />
-    <Content Include="Content\Img\evo-xanhlacaynhat.jpg" />
-    <Content Include="Content\Img\evo200-den.jpg" />
-    <Content Include="Content\Img\evo200-do.jpg" />
-    <Content Include="Content\Img\evo200-trang.jpg" />
-    <Content Include="Content\Img\evo200-vang.jpg" />
-    <Content Include="Content\Img\evo200lite-den.jpg" />
-    <Content Include="Content\Img\evo200lite-do.jpg" />
-    <Content Include="Content\Img\evo200lite-trang.jpg" />
-    <Content Include="Content\Img\evo200lite-vang.jpg" />
-    <Content Include="Content\Img\evo200lite-xanhtim.jpg" />
-    <Content Include="Content\Img\evo200xanhduong.jpg" />
-    <Content Include="Content\Img\evogrand-den.jpg" />
-    <Content Include="Content\Img\evogrand-do.jpg" />
-    <Content Include="Content\Img\evogrand-trang.jpg" />
-    <Content Include="Content\Img\evogrand-vangcat.jpg" />
-    <Content Include="Content\Img\evogrand-xanholiu.jpg" />
-    <Content Include="Content\Img\evograndlite-den.jpg" />
-    <Content Include="Content\Img\evograndlite-tim.jpg" />
-    <Content Include="Content\Img\evograndlite-trang.jpg" />
-    <Content Include="Content\Img\evograndlite-vang.jpg" />
-    <Content Include="Content\Img\evoliteneo-den.jpg" />
-    <Content Include="Content\Img\evoliteneo-do.jpg" />
-    <Content Include="Content\Img\evoliteneo-trang.jpg" />
-    <Content Include="Content\Img\evoliteneo-xanhreu.jpg" />
-    <Content Include="Content\Img\evoliteneo-xanhtim.jpg" />
-    <Content Include="Content\Img\evoneo-den.jpg" />
-    <Content Include="Content\Img\evoneo-do.jpg" />
-    <Content Include="Content\Img\evoneo-do.png" />
-    <Content Include="Content\Img\evoneo-trang.jpg" />
-    <Content Include="Content\Img\evoneo-xanhreu.jpg" />
-    <Content Include="Content\Img\evoneo-xanhtim.jpg" />
-    <Content Include="Content\Img\evo_lite_neo.png" />
-    <Content Include="Content\Img\feliz-den.jpg" />
-    <Content Include="Content\Img\feliz-docandy.jpg" />
-    <Content Include="Content\Img\feliz-trangxanhlamkimloai.jpg" />
-    <Content Include="Content\Img\feliz-xanhduongnhat.jpg" />
-    <Content Include="Content\Img\feliz25-den.jpg" />
-    <Content Include="Content\Img\feliz25-trang.jpg" />
-    <Content Include="Content\Img\feliz25-vang.jpg" />
-    <Content Include="Content\Img\feliz25-xanholiu.jpg" />
-    <Content Include="Content\Img\feliz25-xanhreu.jpg" />
-    <Content Include="Content\Img\felizneo-den.jpg" />
-    <Content Include="Content\Img\felizneo-do.jpg" />
-    <Content Include="Content\Img\felizneo-trang.jpg" />
-    <Content Include="Content\Img\felizneo-xam.jpg" />
-    <Content Include="Content\Img\felizneo-xanhreu.jpg" />
-    <Content Include="Content\Img\felizs-den.jpg" />
-    <Content Include="Content\Img\felizs-do.jpg" />
-    <Content Include="Content\Img\felizs-trang.jpg" />
-    <Content Include="Content\Img\felizs-xam.jpg" />
-    <Content Include="Content\Img\felizs-xanhreu.jpg" />
-    <Content Include="Content\Img\Feliz_neo.png" />
-    <Content Include="Content\Img\gioi_thieu.png" />
-    <Content Include="Content\Img\gio_hang.png" />
-    <Content Include="Content\Img\kinhlup.jpg" />
-    <Content Include="Content\Img\klaraneo-den.jpg" />
-    <Content Include="Content\Img\klaraneo-do.jpg" />
-    <Content Include="Content\Img\klaraneo-trang.jpg" />
-    <Content Include="Content\Img\klaras-den.jpg" />
-    <Content Include="Content\Img\klaras-do.jpg" />
-    <Content Include="Content\Img\klaras-trang.jpg" />
-    <Content Include="Content\Img\klaras-xanhluc.jpg" />
-    <Content Include="Content\Img\klaras-xanhtim.jpg" />
-    <Content Include="Content\Img\logo.jpg" />
-    <Content Include="Content\Img\motio-den.jpg" />
-    <Content Include="Content\Img\motio-do.jpg" />
-    <Content Include="Content\Img\motio-trang.jpg" />
-    <Content Include="Content\Img\motio-vang.jpg" />
-    <Content Include="Content\Img\motio.jpg" />
-    <Content Include="Content\Img\motio.png" />
-    <Content Include="Content\Img\slider_1.png" />
-    <Content Include="Content\Img\slider_2.png" />
-    <Content Include="Content\Img\tatcasp.jpg" />
-    <Content Include="Content\Img\theons-den.jpg" />
-    <Content Include="Content\Img\theons-do.jpg" />
-    <Content Include="Content\Img\theons-trang.jpg" />
-    <Content Include="Content\Img\tin1.png" />
-    <Content Include="Content\Img\tin2.png" />
-    <Content Include="Content\Img\tin3.png" />
-    <Content Include="Content\Img\tin4.png" />
-    <Content Include="Content\Img\TinTuc1.jpg" />
-    <Content Include="Content\Img\TinTuc2.jpg" />
-    <Content Include="Content\Img\TinTuc3.jpg" />
-    <Content Include="Content\Img\TinTuc4.jpg" />
-    <Content Include="Content\Img\ventoneo-den.jpg" />
-    <Content Include="Content\Img\ventoneo-trang.jpg" />
-    <Content Include="Content\Img\ventoneo-vang.jpg" />
-    <Content Include="Content\Img\ventoneo-xam.jpg" />
-    <Content Include="Content\Img\ventos-cam.jpg" />
-    <Content Include="Content\Img\ventos-den.jpg" />
-    <Content Include="Content\Img\ventos-do.jpg" />
-    <Content Include="Content\Img\ventos-trang.jpg" />
-    <Content Include="Content\Img\ventos-vang.jpg" />
-    <Content Include="Content\Img\ventos-xanhngoc.jpg" />
-    <Content Include="Content\Img\viper-den.jpg" />
-    <Content Include="Content\Img\viper-doden.jpg" />
-    <Content Include="Content\Img\viper-trang.jpg" />
-    <Content Include="Content\Img\viper-vangcatden.jpg" />
-    <Content Include="Content\Img\viper-xamximang.jpg" />
-    <Content Include="Content\Img\xe_pho_thong.png" />
     <Content Include="favicon.ico" />
     <Content Include="Global.asax" />
     <Content Include="Content\Site.css" />
@@ -302,23 +177,10 @@
     <Content Include="Views\Home\About.cshtml" />
     <Content Include="Views\Home\Contact.cshtml" />
     <Content Include="Views\Home\Index.cshtml" />
-    <Content Include="Views\Shared\_LayoutKhachHang.cshtml" />
-    <Content Include="Views\TrangChu\_MenuLoaiXe.cshtml" />
-    <Content Include="Views\TrangChu\Index.cshtml" />
-    <Content Include="Views\XeMay\Index.cshtml" />
-    <Content Include="Views\LoaiXe\_Form.cshtml" />
-    <Content Include="Views\LoaiXe\Create.cshtml" />
-    <Content Include="Views\LoaiXe\Edit.cshtml" />
-    <Content Include="Views\LoaiXe\Delete.cshtml" />
-    <Content Include="Views\LoaiXe\Index.cshtml" />
-    <Content Include="Views\KhuyenMai\_Form.cshtml" />
-    <Content Include="Views\KhuyenMai\Create.cshtml" />
-    <Content Include="Views\KhuyenMai\Edit.cshtml" />
-    <Content Include="Views\KhuyenMai\Delete.cshtml" />
-    <Content Include="Views\KhuyenMai\Index.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
+    <Folder Include="Models\" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\bootstrap.rtl.min.css.map" />
@@ -386,8 +248,80 @@
       <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
     </PropertyGroup>
     <Error Condition="!Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props'))" />
-    <Error Condition="!Exists('..\packages\EntityFramework.6.5.2\build\EntityFramework.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.2\build\EntityFramework.props'))" />
-    <Error Condition="!Exists('..\packages\EntityFramework.6.5.2\build\EntityFramework.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.2\build\EntityFramework.targets'))" />
   </Target>
-  <Import Project="..\packages\EntityFramework.6.5.2\build\EntityFramework.targets" Condition="Exists('..\packages\EntityFramework.6.5.2\build\EntityFramework.targets')" />
+  <ItemGroup>
+    <Reference Include="EntityFramework">
+      <HintPath>..\packages\EntityFramework.5.0.0\lib\net45\EntityFramework.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Transactions" />
+    <Compile Include="Models\GiaHuyViewModels.cs" />
+    <Compile Include="Models\QuanLyXeDien.Context.cs" />
+    <EmbeddedResource Include="Models\QuanLyXeDien.csdl" />
+    <EmbeddedResource Include="Models\QuanLyXeDien.ssdl" />
+    <EmbeddedResource Include="Models\QuanLyXeDien.msl" />
+    <None Include="Models\QuanLyXeDien.edmx" />
+    <Content Include="ConnectionStrings.example.config" />
+    <Content Include="ConnectionStrings.config" Condition="Exists('ConnectionStrings.config')" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Controllers\Bai1Controller.cs" />
+    <Content Include="Views\Shared\_LayoutBai1.cshtml" />
+    <Content Include="Views\Shared\_MenuBai1.cshtml" />
+    <Content Include="Views\Shared\_GioHangBai1.cshtml" />
+    <Content Include="Views\Bai1\Index.cshtml" />
+    <Content Include="Views\Bai1\GioHang.cshtml" />
+    <Content Include="Views\Bai1\DatHang.cshtml" />
+    <Content Include="Views\Bai1\DonHang.cshtml" />
+    <Content Include="Views\Bai1\ChiTiet.cshtml" />
+    <Content Include="Views\Bai1\DoanhThu.cshtml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Content\Bai1.css" />
+    <Content Include="Scripts\Bai1.js" />
+    <Content Include="Content\Reference\bevietnampro-regular.woff" />
+    <Content Include="Content\Reference\bevietnampro-semibold.woff" />
+    <Content Include="Content\Reference\evo.jpg" />
+    <Content Include="Content\Reference\evolite.jpg" />
+    <Content Include="Content\Reference\feliz.jpg" />
+    <Content Include="Content\Reference\flashsale-hot.png" />
+    <Content Include="Content\Reference\icon-account.png" />
+    <Content Include="Content\Reference\icon-cart.png" />
+    <Content Include="Content\Reference\icon-search.png" />
+    <Content Include="Content\Reference\logo.png" />
+    <Content Include="Content\Reference\motio.jpg" />
+    <Content Include="Content\Reference\news-1.jpg" />
+    <Content Include="Content\Reference\news-2.png" />
+    <Content Include="Content\Reference\news-3.jpg" />
+    <Content Include="Content\Reference\news-4.png" />
+    <Content Include="Content\Reference\policies_icon_1.png" />
+    <Content Include="Content\Reference\policies_icon_2.png" />
+    <Content Include="Content\Reference\policies_icon_3.png" />
+    <Content Include="Content\Reference\policies_icon_4.png" />
+    <Content Include="Content\Reference\season_coll_1_img.png" />
+    <Content Include="Content\Reference\season_coll_2_img.png" />
+    <Content Include="Content\Reference\season_coll_3_img.png" />
+    <Content Include="Content\Reference\season_coll_4_img.png" />
+    <Content Include="Content\Reference\slider_1.jpg" />
+    <Content Include="Content\Reference\slider_2.jpg" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Content\Reference\evoliteneo-den.jpg" />
+    <Content Include="Content\Reference\evoliteneo-do.jpg" />
+    <Content Include="Content\Reference\evoliteneo-trang.jpg" />
+    <Content Include="Content\Reference\evoneo-den.jpg" />
+    <Content Include="Content\Reference\evoneo-do.jpg" />
+    <Content Include="Content\Reference\evoneo-trang.jpg" />
+    <Content Include="Content\Reference\felizneo-trang.jpg" />
+    <Content Include="Content\Reference\felizneo-xam.jpg" />
+    <Content Include="Content\Reference\felizneo-xanhreu.jpg" />
+    <Content Include="Content\Reference\motio-hong.jpg" />
+    <Content Include="Content\Reference\motio-trang.jpg" />
+    <Content Include="Content\Reference\motio-vang.jpg" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Content\Reference\addthis-phone.svg" />
+    <Content Include="Content\Reference\addthis-zalo.svg" />
+    <Content Include="Content\Reference\addthis-messenger.svg" />
+  </ItemGroup>
 </Project>

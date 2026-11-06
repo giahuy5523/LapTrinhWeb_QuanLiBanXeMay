@@ -1,0 +1,357 @@
+﻿using System;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Transactions;
+using System.Web.Mvc;
+using LapTrinhWeb_QuanLiBanXeMay.Models;
+
+namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
+{
+    public class Bai1Controller : Controller
+    {
+        protected readonly QuanLyXeDienEntities Db = new QuanLyXeDienEntities();
+        protected NguoiDung Current;
+        protected string Role;
+        protected bool Staff { get { return Role == "NhanVien" || Role == "QuanTriVien"; } }
+
+        protected override void OnActionExecuting(ActionExecutingContext context)
+        {
+            if (context.ActionDescriptor.ActionName == "Index" && Session["MaNguoiDung"] == null) return;
+            // Đạt sets the numeric user id in this server-side session after successful login.
+            int id;
+            if (!int.TryParse(Convert.ToString(Session["MaNguoiDung"]), out id)) {
+                context.Result = new HttpStatusCodeResult(401, "Can dang nhap qua module tai khoan."); return;
+            }
+            Current = Db.NguoiDung.SingleOrDefault(x => x.MaNguoiDung == id && x.HoatDong);
+            if (Current == null) { context.Result = new HttpStatusCodeResult(401); return; }
+            Role = Db.VaiTro.Where(x => x.MaVaiTro == Current.MaVaiTro).Select(x => x.TenVaiTro).Single();
+            ViewBag.GiaHuyRole = Role;
+            base.OnActionExecuting(context);
+            if (context.Result == null && Role == "KhachHang")
+                ViewBag.CartQuantity = (from c in Db.ChiTietGioHang join g in Db.GioHang on c.MaGioHang equals g.MaGioHang where g.MaNguoiDung == Current.MaNguoiDung select (int?)c.SoLuong).Sum() ?? 0;
+            var cartActions = new[] { "GioHang", "ChiNhanh", "Them", "Sua", "Xoa", "DatHang" };
+            if (context.Result == null && cartActions.Contains(context.ActionDescriptor.ActionName) && Role != "KhachHang")
+                context.Result = new HttpStatusCodeResult(403);
+        }
+        public ActionResult Index()
+        {
+            var prices = (from x in Db.Xe join p in Db.v_GiaXeHienTai on x.MaXe equals p.MaXe
+                          where x.HoatDong
+                          select new HomeProduct { MaXe=x.MaXe, TenXe=x.TenXe, GiaNiemYet=x.GiaNiemYet, GiaBan=p.GiaBan ?? x.GiaNiemYet }).ToList();
+            var names = new[] { "FELIZ NEO", "MOTIO", "EVO LITE NEO", "EVO NEO" };
+            var images = new[] { "feliz.jpg", "motio.jpg", "evolite.jpg", "evo.jpg" };
+            var colorImages = new[] {
+                new[] { "felizneo-xanhreu.jpg", "felizneo-xam.jpg", "felizneo-trang.jpg" },
+                new[] { "motio-hong.jpg", "motio-vang.jpg", "motio-trang.jpg" },
+                new[] { "evoliteneo-do.jpg", "evoliteneo-trang.jpg", "evoliteneo-den.jpg" },
+                new[] { "evoneo-den.jpg", "evoneo-do.jpg", "evoneo-trang.jpg" }
+            };
+            var products = new System.Collections.Generic.List<HomeProduct>();
+            for (int i=0; i<names.Length; i++) {
+                var product = prices.FirstOrDefault(x => x.TenXe.ToUpperInvariant().Contains(names[i]));
+                if (product != null) {
+                    product.Image=images[i];
+                    product.Colors=(from b in Db.BienTheXe join m in Db.MauSac on b.MaMau equals m.MaMau where b.MaXe==product.MaXe && b.HoatDong orderby b.MaBienThe select new HomeColor { MaBienThe=b.MaBienThe, TenMau=m.TenMau }).ToList();
+                    for (int c=0;c<product.Colors.Count;c++) product.Colors[c].Image=c<colorImages[i].Length?colorImages[i][c]:product.Image;
+                    product.KhaDung=Db.v_TonKhoKhaDung.Where(t=>t.MaXe==product.MaXe).Select(t=>(int?)t.SoLuongCoTheBan).Sum() ?? 0;
+                    products.Add(product);
+                }
+            }
+            var now=DateTime.UtcNow;
+            var end=Db.KhuyenMai.Where(k=>k.HoatDong && k.BatDau<=now && k.KetThuc>now).Select(k=>(DateTime?)k.KetThuc).Min();
+            ViewBag.SaleEnd=end.HasValue?DateTime.SpecifyKind(end.Value,DateTimeKind.Utc).ToString("o"):null;
+            return View(products);
+        }
+
+        private CartPage Page()
+        {
+            var cart = Db.GioHang.SingleOrDefault(x => x.MaNguoiDung == Current.MaNguoiDung);
+            var branches = Db.ChiNhanh.Where(x => x.HoatDong).OrderBy(x => x.TenChiNhanh).ToList();
+            int branch = cart == null ? (branches.Select(x => x.MaChiNhanh).FirstOrDefault()) : cart.MaChiNhanh;
+            var choices = (from b in Db.BienTheXe join x in Db.Xe on b.MaXe equals x.MaXe
+                           join l in Db.LoaiXe on x.MaLoaiXe equals l.MaLoaiXe
+                           join m in Db.MauSac on b.MaMau equals m.MaMau
+                           join p in Db.v_GiaXeHienTai on x.MaXe equals p.MaXe
+                           join t in Db.v_TonKhoKhaDung on b.MaBienThe equals t.MaBienThe
+                           where b.HoatDong && x.HoatDong && l.HoatDong && t.MaChiNhanh == branch
+                           select new CartLine { MaXe=x.MaXe, MaBienThe=b.MaBienThe, TenXe=x.TenXe, TenMau=m.TenMau,
+                               GiaBan=p.GiaBan ?? 0, KhaDung=t.SoLuongCoTheBan ?? 0 }).ToList();
+            var lines = cart == null ? new System.Collections.Generic.List<CartLine>() :
+                (from c in Db.ChiTietGioHang join b in Db.BienTheXe on c.MaBienThe equals b.MaBienThe
+                 join x in Db.Xe on b.MaXe equals x.MaXe join m in Db.MauSac on b.MaMau equals m.MaMau
+                 join p in Db.v_GiaXeHienTai on x.MaXe equals p.MaXe
+                 where c.MaGioHang == cart.MaGioHang
+                 select new CartLine { MaXe=x.MaXe, MaBienThe=c.MaBienThe, TenXe=x.TenXe, TenMau=m.TenMau,
+                     SoLuong=c.SoLuong, GiaBan=p.GiaBan ?? 0 }).ToList();
+            foreach (var line in lines) line.KhaDung = choices.Where(x => x.MaBienThe == line.MaBienThe).Select(x => x.KhaDung).FirstOrDefault();
+            return new CartPage { MaChiNhanh=branch, ChiNhanh=branches, Lines=lines, Choices=choices };
+        }
+        public ActionResult GioHang(int? maXe = null, int? maBienThe = null)
+        {
+            var cart=Page();
+            ViewBag.SelectedBienThe=cart.Choices.Where(x=>x.MaBienThe==maBienThe).Select(x=>(int?)x.MaBienThe).FirstOrDefault()
+                ?? cart.Choices.Where(x=>x.MaXe==maXe).Select(x=>(int?)x.MaBienThe).FirstOrDefault();
+            return View("GioHang", cart);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult ChiNhanh(int maChiNhanh)
+        {
+            Mutate(cart => {
+                if (!Db.ChiNhanh.Any(x => x.MaChiNhanh == maChiNhanh && x.HoatDong)) throw new InvalidOperationException("Chi nhánh không hợp lệ.");
+                if (cart == null) Db.GioHang.Add(new GioHang { MaNguoiDung=Current.MaNguoiDung, MaChiNhanh=maChiNhanh });
+                else {
+                    if (Db.ChiTietGioHang.Any(x => x.MaGioHang == cart.MaGioHang)) throw new InvalidOperationException("Xóa hết xe trước khi đổi chi nhánh.");
+                    cart.MaChiNhanh=maChiNhanh;
+                }
+            });
+            return RedirectToAction("GioHang");
+        }
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult Them(int maBienThe, int soLuong, int maChiNhanh)
+        {
+            Mutate(cart => {
+                if (cart == null) {
+                    if (!Db.ChiNhanh.Any(x => x.MaChiNhanh == maChiNhanh && x.HoatDong)) throw new InvalidOperationException("Chọn chi nhánh đang hoạt động.");
+                    cart = new GioHang { MaNguoiDung=Current.MaNguoiDung, MaChiNhanh=maChiNhanh };
+                    Db.GioHang.Add(cart); Db.SaveChanges();
+                }
+                if (cart.MaChiNhanh != maChiNhanh) throw new InvalidOperationException("Giỏ hàng đang thuộc chi nhánh khác.");
+                var line = Db.ChiTietGioHang.SingleOrDefault(x => x.MaGioHang == cart.MaGioHang && x.MaBienThe == maBienThe);
+                long total = (long)(line == null ? 0 : line.SoLuong) + soLuong;
+                if (soLuong < 1 || total > int.MaxValue) throw new InvalidOperationException("Số lượng không hợp lệ.");
+                CheckStock(cart.MaChiNhanh, maBienThe, (int)total);
+                if (line == null) Db.ChiTietGioHang.Add(new ChiTietGioHang { MaGioHang=cart.MaGioHang, MaBienThe=maBienThe, SoLuong=(int)total });
+                else line.SoLuong=(int)total;
+            });
+            return RedirectToAction("GioHang");
+        }
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult Sua(int maBienThe, int soLuong)
+        {
+            Mutate(cart => {
+                if (cart == null) throw new InvalidOperationException("Giỏ hàng rỗng.");
+                var line=Db.ChiTietGioHang.SingleOrDefault(x => x.MaGioHang == cart.MaGioHang && x.MaBienThe == maBienThe);
+                if (line == null) throw new InvalidOperationException("Xe không có trong giỏ.");
+                CheckStock(cart.MaChiNhanh, maBienThe, soLuong); line.SoLuong=soLuong;
+            });
+            return RedirectToAction("GioHang");
+        }
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult Xoa(int maBienThe)
+        {
+            Mutate(cart => {
+                if (cart == null) return;
+                var line=Db.ChiTietGioHang.SingleOrDefault(x => x.MaGioHang == cart.MaGioHang && x.MaBienThe == maBienThe);
+                if (line != null) Db.ChiTietGioHang.Remove(line);
+            });
+            return RedirectToAction("GioHang");
+        }
+        private void CheckStock(int branch, int variant, int quantity)
+        {
+            var available=(from t in Db.v_TonKhoKhaDung join b in Db.BienTheXe on t.MaBienThe equals b.MaBienThe
+                join x in Db.Xe on b.MaXe equals x.MaXe join l in Db.LoaiXe on x.MaLoaiXe equals l.MaLoaiXe
+                join c in Db.ChiNhanh on t.MaChiNhanh equals c.MaChiNhanh
+                where t.MaChiNhanh == branch && t.MaBienThe == variant && b.HoatDong && x.HoatDong && l.HoatDong && c.HoatDong
+                select t.SoLuongCoTheBan).FirstOrDefault() ?? 0;
+            if (quantity < 1 || quantity > available) throw new InvalidOperationException("Số lượng phải lớn hơn 0 và không vượt tồn khả dụng (" + available + ").");
+        }
+        private void Mutate(Action<GioHang> action)
+        {
+            try {
+                TryWrite(() => {
+                    using (var tx=new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel=System.Transactions.IsolationLevel.Serializable })) {
+                        // Same customer lock as checkout: serialize creation and edits of the cart.
+                        Db.Database.ExecuteSqlCommand("SELECT MaNguoiDung FROM dbo.NguoiDung WITH(UPDLOCK,HOLDLOCK) WHERE MaNguoiDung=@id", new SqlParameter("@id", Current.MaNguoiDung));
+                        var cart=Db.GioHang.SingleOrDefault(x => x.MaNguoiDung == Current.MaNguoiDung);
+                        action(cart); Db.SaveChanges(); tx.Complete();
+                    }
+                });
+            } catch (InvalidOperationException ex) { TempData["Error"]=ex.Message; }
+        }
+        private string Stamp(CartPage page)
+        {
+            return page.MaChiNhanh + ":" + string.Join("|", page.Lines.OrderBy(x => x.MaBienThe).Select(x => x.MaBienThe + ":" + x.SoLuong + ":" + x.GiaBan.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+                + ":" + page.ChiNhanh.Where(x => x.MaChiNhanh == page.MaChiNhanh).Select(x => x.PhiGiaoHang).FirstOrDefault();
+        }
+        public ActionResult DatHang()
+        {
+            var page=Page(); if (!page.Lines.Any()) return RedirectToAction("GioHang");
+            var nonce=Guid.NewGuid().ToString("N"); Session["CheckoutNonce"]=nonce; Session["CheckoutStamp"]=Stamp(page);
+            ViewBag.Cart=page;
+            return View(new CheckoutInput { TenNguoiNhan=Current.HoTen, DienThoai=Current.DienThoai, DiaChi=Current.DiaChi, HinhThucNhan="TaiCuaHang", Nonce=nonce });
+        }
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult DatHang(CheckoutInput input)
+        {
+            var page = Page();
+            ViewBag.Cart = page;
+
+            // Kiểm tra trên server theo cách if + ModelState trong bài thực hành.
+            if (input == null)
+            {
+                input = new CheckoutInput();
+            }
+            if (string.IsNullOrWhiteSpace(input.TenNguoiNhan) || input.TenNguoiNhan.Length > 100)
+            {
+                ModelState.AddModelError("TenNguoiNhan", "Nhập tên người nhận, tối đa 100 ký tự.");
+            }
+            if (string.IsNullOrWhiteSpace(input.DienThoai) ||
+                !System.Text.RegularExpressions.Regex.IsMatch(input.DienThoai, @"\A[0-9+(). \-]{8,20}\z"))
+            {
+                ModelState.AddModelError("DienThoai", "Điện thoại phải có 8–20 ký tự hợp lệ.");
+            }
+            if (input.HinhThucNhan != "TaiCuaHang" && input.HinhThucNhan != "GiaoTanNoi")
+            {
+                ModelState.AddModelError("HinhThucNhan", "Chọn hình thức nhận xe hợp lệ.");
+            }
+            if (input.HinhThucNhan == "GiaoTanNoi" && string.IsNullOrWhiteSpace(input.DiaChi))
+            {
+                ModelState.AddModelError("DiaChi", "Nhập địa chỉ khi giao tận nơi.");
+            }
+            if (input.DiaChi != null && input.DiaChi.Length > 300)
+            {
+                ModelState.AddModelError("DiaChi", "Địa chỉ tối đa 300 ký tự.");
+            }
+            if (input.GhiChu != null && input.GhiChu.Length > 500)
+            {
+                ModelState.AddModelError("GhiChu", "Ghi chú tối đa 500 ký tự.");
+            }
+            if (!input.XacNhan)
+            {
+                ModelState.AddModelError("XacNhan", "Vui lòng xác nhận thông tin và giá hiện tại.");
+            }
+
+            if (input.Nonce != Convert.ToString(Session["CheckoutNonce"]) || string.IsNullOrEmpty(input.Nonce)) ModelState.AddModelError("", "Phiên xác nhận đã hết hạn. Mở lại trang đặt hàng.");
+            if (Stamp(page) != Convert.ToString(Session["CheckoutStamp"])) ModelState.AddModelError("", "Giỏ hoặc giá đã thay đổi. Mở lại trang đặt hàng để xác nhận.");
+            if (!page.Lines.Any() || page.Lines.Any(x => x.SoLuong > x.KhaDung)) ModelState.AddModelError("", "Giỏ rỗng hoặc không đủ tồn kho. Vui lòng kiểm tra giỏ.");
+            if (!ModelState.IsValid) return View(input);
+            int order=0;
+            if (!TryWrite(() => {
+                order=Db.Database.SqlQuery<int>("EXEC dbo.usp_DatHang @MaKhachHang,@TenNguoiNhan,@DienThoai,@HinhThucNhan,@DiaChi,@GhiChu",
+                    new SqlParameter("@MaKhachHang", Current.MaNguoiDung),
+                    new SqlParameter("@TenNguoiNhan", SqlDbType.NVarChar,100) { Value=input.TenNguoiNhan.Trim() },
+                    new SqlParameter("@DienThoai", SqlDbType.VarChar,20) { Value=input.DienThoai.Trim() },
+                    new SqlParameter("@HinhThucNhan", SqlDbType.VarChar,15) { Value=input.HinhThucNhan },
+                    new SqlParameter("@DiaChi", SqlDbType.NVarChar,300) { Value=(object)input.DiaChi ?? DBNull.Value },
+                    new SqlParameter("@GhiChu", SqlDbType.NVarChar,500) { Value=(object)input.GhiChu ?? DBNull.Value }).Single();
+            })) return RedirectToAction("DatHang");
+            Session.Remove("CheckoutNonce"); Session.Remove("CheckoutStamp");
+            TempData["Success"]="Đặt hàng thành công. Giá và tồn kho đã được xác nhận tại lúc lưu đơn.";
+            return RedirectToAction("ChiTiet", "Bai1", new { id=order });
+        }
+
+        public ActionResult DonHang(string trangThai, int? maDonHang, int page=1)
+        {
+            var query=Db.DonHang.AsQueryable();
+            if (Role == "KhachHang") query=query.Where(x => x.MaKhachHang == Current.MaNguoiDung);
+            else if (Role == "NhanVien") query=query.Where(x => x.MaChiNhanh == Current.MaChiNhanh);
+            else if (Role != "QuanTriVien") return new HttpStatusCodeResult(403);
+            if (!string.IsNullOrEmpty(trangThai)) query=query.Where(x => x.TrangThai == trangThai);
+            if (maDonHang.HasValue) query=query.Where(x => x.MaDonHang == maDonHang.Value);
+            int count=query.Count(); page=Math.Max(1,Math.Min(page,Math.Max(1,(count+19)/20)));
+            ViewBag.Page=page; ViewBag.Pages=(count+19)/20; ViewBag.State=trangThai; ViewBag.Order=maDonHang; ViewBag.Staff=Staff;
+            return View("DonHang", query.OrderByDescending(x => x.NgayDat).ThenByDescending(x => x.MaDonHang).Skip((page-1)*20).Take(20).ToList());
+        }
+        public ActionResult ChiTiet(int id)
+        {
+            var order=Db.DonHang.SingleOrDefault(x => x.MaDonHang == id);
+            if (!CanRead(order)) return HttpNotFound();
+            return View(new OrderPage { Don=order, Staff=Staff,
+                Lines=Db.ChiTietDonHang.Where(x => x.MaDonHang == id).ToList(),
+                History=Db.LichSuDonHang.Where(x => x.MaDonHang == id).OrderBy(x => x.ThoiDiem).ThenBy(x => x.MaLichSu).ToList(),
+                Vehicles=(from g in Db.XeBanGiao join c in Db.ChiTietDonHang on g.MaChiTietDon equals c.MaChiTietDon where c.MaDonHang == id select g).ToList(),
+                Payment=Db.ThanhToan.SingleOrDefault(x => x.MaDonHang == id) });
+        }
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult TrangThai(int id, string trangThaiMoi, string lyDo)
+        {
+            var order=Db.DonHang.SingleOrDefault(x => x.MaDonHang == id);
+            if (!CanRead(order)) return HttpNotFound();
+            if (!OrderRules.Next(order,Staff).Contains(trangThaiMoi) || (lyDo != null && lyDo.Length > 500) ||
+                (trangThaiMoi == "DaHuy" && string.IsNullOrWhiteSpace(lyDo))) {
+                TempData["Error"]="Trạng thái hoặc lý do hủy không hợp lệ.";
+            } else if (TryWrite(() => Db.Database.ExecuteSqlCommand("EXEC dbo.usp_DoiTrangThaiDon @MaDonHang,@NguoiThucHien,@TrangThaiMoi,@LyDo",
+                new SqlParameter("@MaDonHang",id),new SqlParameter("@NguoiThucHien",Current.MaNguoiDung),
+                new SqlParameter("@TrangThaiMoi",SqlDbType.VarChar,15) { Value=trangThaiMoi },
+                new SqlParameter("@LyDo",SqlDbType.NVarChar,500) { Value=(object)lyDo ?? DBNull.Value }))) TempData["Success"]="Đã cập nhật trạng thái đơn.";
+            return RedirectToAction("ChiTiet",new { id });
+        }
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult ThanhToan(int id)
+        {
+            var order=Db.DonHang.SingleOrDefault(x => x.MaDonHang == id);
+            if (!CanRead(order)) return HttpNotFound();
+            if (TryWrite(() => Db.Database.ExecuteSqlCommand("EXEC dbo.usp_ThanhToanMoPhong @MaDonHang,@NguoiThucHien",new SqlParameter("@MaDonHang",id),new SqlParameter("@NguoiThucHien",Current.MaNguoiDung))))
+                TempData["Success"]="Đã ghi nhận thanh toán mô phỏng, không thu tiền thật.";
+            return RedirectToAction("ChiTiet",new { id });
+        }
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult BanGiao(int id, int maChiTietDon, int soThuTu, string soKhung, string soMay)
+        {
+            var order=Db.DonHang.SingleOrDefault(x => x.MaDonHang == id);
+            if (!Staff || !CanRead(order)) return HttpNotFound();
+            var line=Db.ChiTietDonHang.SingleOrDefault(x => x.MaDonHang == id && x.MaChiTietDon == maChiTietDon);
+            if (line == null || soThuTu < 1 || soThuTu > line.SoLuong || string.IsNullOrWhiteSpace(soKhung) || soKhung.Length > 50 ||
+                (soMay != null && soMay.Length > 50) || !System.Text.RegularExpressions.Regex.IsMatch(soKhung,@"^[A-Za-z0-9 -]+$") ||
+                (!string.IsNullOrWhiteSpace(soMay) && !System.Text.RegularExpressions.Regex.IsMatch(soMay,@"^[A-Za-z0-9 -]+$"))) TempData["Error"]="Kiểm tra chi tiết đơn, số thứ tự, số khung/số máy (tối đa 50 ký tự ASCII).";
+            else if (TryWrite(() => Db.Database.ExecuteSqlCommand("EXEC dbo.usp_GhiXeBanGiao @MaChiTietDon,@SoThuTu,@SoKhung,@SoMay,@NguoiThucHien",
+                new SqlParameter("@MaChiTietDon",maChiTietDon),new SqlParameter("@SoThuTu",soThuTu),
+                new SqlParameter("@SoKhung",SqlDbType.VarChar,50) { Value=soKhung.Trim() },
+                new SqlParameter("@SoMay",SqlDbType.VarChar,50) { Value=(object)soMay ?? DBNull.Value },
+                new SqlParameter("@NguoiThucHien",Current.MaNguoiDung)))) TempData["Success"]="Đã lưu xe bàn giao.";
+            return RedirectToAction("ChiTiet",new { id });
+        }
+
+        public ActionResult DoanhThu(DateTime? tuNgay, DateTime? denNgay, int? maChiNhanh)
+        {
+            if (!Staff) return new HttpStatusCodeResult(403);
+            var today=DateTime.UtcNow.AddHours(7).Date;
+            var from=(tuNgay ?? new DateTime(today.Year,today.Month,1)).Date;
+            var to=(denNgay ?? today).Date;
+            if (!ModelState.IsValid || from > to || (to-from).TotalDays > 3660) {
+                ModelState.AddModelError("", "Chọn khoảng ngày hợp lệ, tối đa 10 năm."); from=new DateTime(today.Year,today.Month,1); to=today;
+            }
+            if (Role == "NhanVien") {
+                if (!Current.MaChiNhanh.HasValue) return new HttpStatusCodeResult(403);
+                maChiNhanh=Current.MaChiNhanh;
+            }
+            var branches=Db.ChiNhanh.AsQueryable();
+            if (Role == "NhanVien") branches=branches.Where(x => x.MaChiNhanh == Current.MaChiNhanh);
+            // View gom theo chi nhánh + ngày; không dùng identity cache theo khóa suy đoán của EF.
+            var query=Db.v_DoanhThuNgay.AsNoTracking().Where(x => x.NgayVietNam >= from && x.NgayVietNam <= to);
+            if (maChiNhanh.HasValue) query=query.Where(x => x.MaChiNhanh == maChiNhanh.Value);
+            return View("DoanhThu", new RevenuePage { TuNgay=from, DenNgay=to, MaChiNhanh=maChiNhanh, Branches=branches.OrderBy(x => x.TenChiNhanh).ToList(), Rows=query.OrderByDescending(x => x.NgayVietNam).ThenBy(x => x.MaChiNhanh).ToList() });
+        }
+
+        protected bool CanRead(DonHang order)
+        {
+            return order != null && (Role == "QuanTriVien" ||
+                (Role == "NhanVien" && Current.MaChiNhanh == order.MaChiNhanh) ||
+                (Role == "KhachHang" && Current.MaNguoiDung == order.MaKhachHang));
+        }
+        protected bool TryWrite(Action action)
+        {
+            try { action(); return true; }
+            catch (Exception ex) {
+                var sql = ex as SqlException ?? ex.GetBaseException() as SqlException;
+                if (sql == null) throw;
+                if (sql.Number >= 50000 && sql.Number < 51000) TempData["Error"] = sql.Message;
+                else if (sql.Number == 2601 || sql.Number == 2627) TempData["Error"] = "Dữ liệu đã tồn tại. Vui lòng tải lại và kiểm tra.";
+                else { System.Diagnostics.Trace.TraceError(ex.ToString()); TempData["Error"] = "Chưa lưu được dữ liệu. Vui lòng thử lại."; }
+                return false;
+            }
+        }
+        protected override void OnException(ExceptionContext context)
+        {
+            if (context.Exception is HttpAntiForgeryException) {
+                context.ExceptionHandled = true;
+                context.Result = new HttpStatusCodeResult(400, "Phien form khong hop le. Vui long tai lai trang.");
+                return;
+            }
+            base.OnException(context);
+        }
+        protected override void Dispose(bool disposing) { if (disposing) Db.Dispose(); base.Dispose(disposing); }
+    }
+}

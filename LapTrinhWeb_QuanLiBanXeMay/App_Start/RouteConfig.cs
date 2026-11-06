@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Web;
@@ -16,7 +16,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay
             routes.MapRoute(
                 name: "Default",
                 url: "{controller}/{action}/{id}",
-                defaults: new { controller = "TrangChu", action = "Index", id = UrlParameter.Optional }
+                defaults: new { controller = "Bai1", action = "Index", id = UrlParameter.Optional }
             );
         }
     }
