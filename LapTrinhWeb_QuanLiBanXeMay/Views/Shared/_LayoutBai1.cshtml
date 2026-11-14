@@ -9,8 +9,29 @@
 <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu" aria-label="Mở menu"><span></span><span></span><span></span></button>
 <a class="brand" href="@Url.Action("Index", "Bai1")"><img src="@(asset)logo.png" width="160" height="60" alt="VinFast Giải Pháp Việt" /></a>
 @Html.Partial("_MenuBai1")
-<div class="header-tools"><a class="live-button" href="https://vinfastgiaiphapviet.vn/" target="_blank" rel="noopener"><i></i> Live</a><a class="icon-button" href="@Url.Action("Index", "Bai1")#san-pham" aria-label="Xem sản phẩm"><img src="@(asset)icon-search.png" alt="" /></a>
-<div class="account-menu"><a class="icon-button" href="@Url.Action("DonHang", "Bai1")" aria-label="Tài khoản và đơn hàng"><img src="@(asset)icon-account.png" alt="" /></a><div class="nav-submenu"><a href="@Url.Action("DonHang", "Bai1")">Đơn hàng của tôi</a>@if (ViewBag.GiaHuyRole == "NhanVien" || ViewBag.GiaHuyRole == "QuanTriVien") {<a href="@Url.Action("DoanhThu", "Bai1")">Thống kê doanh thu</a>}</div></div>
+<div class="header-tools"><a class="live-button" href="https://vinfastgiaiphapviet.vn/" target="_blank" rel="noopener"><i></i> Live</a><a class="icon-button" href="@Url.Action("Search", "Bai1")" aria-label="Tìm kiếm xe"><img src="@(asset)icon-search.png" alt="" /></a>
+<div class="account-menu">
+    <a class="icon-button" href="@Url.Action("DonHang", "Bai1")" aria-label="Tài khoản và đơn hàng"><img src="@(asset)icon-account.png" alt="" /></a>
+    <div class="nav-submenu">
+        <a href="@Url.Action("DonHang", "Bai1")">Đơn hàng của tôi</a>
+        @if (ViewBag.GiaHuyRole == "NhanVien" || ViewBag.GiaHuyRole == "QuanTriVien")
+        {
+            <a href="@Url.Action("DoanhThu", "Bai1")">Thống kê doanh thu</a>
+        }
+        @if (Session["MaNguoiDung"] != null)
+        {
+            using (Html.BeginRouteForm("AuthAccount", new { action = "Logout" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <button class="logout-button" type="submit">Đăng xuất</button>
+            }
+        }
+        else
+        {
+            <a href="@Url.RouteUrl("AuthAccount", new { action = "Login" })">Đăng nhập</a>
+        }
+    </div>
+</div>
 @Html.Partial("_GioHangBai1")</div>
 </div></header>
 @if (!home) {<div class="breadcrumb-strip"><div class="store-container"><a href="@Url.Action("Index", "Bai1")">Trang chủ</a><span>/</span><span>@ViewBag.Title</span></div></div>}

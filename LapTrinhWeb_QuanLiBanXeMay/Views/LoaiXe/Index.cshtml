@@ -1,0 +1,28 @@
+@model System.Collections.Generic.IList<LapTrinhWeb_QuanLiBanXeMay.Models.AdminVehicleCategoryRow>
+@{
+    ViewBag.Title = "Quản lý loại xe";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h2 class="h3 mb-1">Quản lý loại xe</h2><p class="text-secondary mb-0">@Model.Count loại xe</p></div>
+    <a class="btn btn-primary" href="@Url.Action("Create")">Thêm loại xe</a>
+</div>
+@if (TempData["Success"] != null) { <div class="alert alert-success" role="status">@TempData["Success"]</div> }
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle bg-white">
+        <thead class="table-light"><tr><th>Mã</th><th>Tên loại xe</th><th>Số xe</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+        <tbody>
+        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-secondary py-4">Chưa có loại xe.</td></tr> }
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.MaLoaiXe</td><td>@item.TenLoaiXe</td><td>@item.SoXe</td>
+                <td>@(item.HoatDong ? "Hoạt động" : "Ngừng hoạt động")</td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Edit", new { id = item.MaLoaiXe })">Sửa</a>
+                    <a class="btn btn-sm btn-outline-danger" href="@Url.Action("Delete", new { id = item.MaLoaiXe })">Xóa / ngừng</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

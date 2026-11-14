@@ -1,0 +1,32 @@
+@model LapTrinhWeb_QuanLiBanXeMay.Models.AdminPromotionPage
+@{
+    ViewBag.Title = "Quản lý khuyến mãi";
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h2 class="h3 mb-1">Quản lý khuyến mãi</h2><p class="text-secondary mb-0">@Model.Promotions.Count khuyến mãi</p></div>
+    <a class="btn btn-primary" href="@Url.Action("Create")">Thêm khuyến mãi</a>
+</div>
+@if (TempData["Success"] != null) { <div class="alert alert-success" role="status">@TempData["Success"]</div> }
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle bg-white">
+        <thead class="table-light"><tr><th>Tên khuyến mãi</th><th>Xe</th><th>Mức giảm</th><th>Thời gian</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+        <tbody>
+        @if (!Model.Promotions.Any()) { <tr><td colspan="6" class="text-center text-secondary py-4">Chưa có khuyến mãi.</td></tr> }
+        @foreach (var item in Model.Promotions)
+        {
+            <tr>
+                <td>@item.TenKhuyenMai@if (item.SoChiTietDon > 0) { <small class="d-block text-secondary">Đã dùng trong @item.SoChiTietDon chi tiết đơn</small> }</td>
+                <td>@item.TenXe</td>
+                <td>@(item.KieuGiam == "PhanTram" ? item.GiaTri.ToString("0.##", culture) + "%" : item.GiaTri.ToString("N0", culture) + " ₫")</td>
+                <td class="text-nowrap">@item.BatDau.ToString("dd/MM/yyyy HH:mm") – @item.KetThuc.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@(item.HoatDong ? "Hoạt động" : "Ngừng hoạt động")</td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Edit", new { id = item.MaKhuyenMai })">Sửa</a>
+                    <a class="btn btn-sm btn-outline-danger" href="@Url.Action("Delete", new { id = item.MaKhuyenMai })">Xóa / ngừng</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
