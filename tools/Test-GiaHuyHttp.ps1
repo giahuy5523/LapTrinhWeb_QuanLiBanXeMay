@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 $project=(Resolve-Path (Join-Path $PSScriptRoot '..\LapTrinhWeb_QuanLiBanXeMay')).Path
 $testRoot=Join-Path $project ('obj\HttpSmoke-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $testRoot | Out-Null
@@ -46,7 +46,10 @@ try {
   if($role -eq 'KhachHang') {
    $null=Check-Page '/Bai1/GioHang' $s 200 'Xe đã chọn'
    $null=Check-Page '/Bai1/DoanhThu' $s 403 $null
-  } else { $null=Check-Page '/Bai1/DoanhThu?tuNgay=2026-01-01&denNgay=2026-12-31' $s 200 'Doanh thu xe' }
+  } else {
+   $revenuePath='/Bai1/DoanhThu?tuNgay=2026-01-01'+[char]38+'denNgay=2026-12-31'
+   $null=Check-Page $revenuePath $s 200 'Doanh thu xe'
+  }
  }
  $r=Invoke-WebRequest "$base/Bai1/Them" -Method Post -Body @{maBienThe=1;soLuong=1;maChiNhanh=1} -SkipHttpErrorCheck
  if($r.StatusCode -ne 400) { throw "Expected CSRF 400, got $($r.StatusCode)" }

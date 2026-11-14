@@ -17,14 +17,15 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
 
         protected override void OnActionExecuting(ActionExecutingContext context)
         {
-            if (context.ActionDescriptor.ActionName == "Index" && Session["MaNguoiDung"] == null) return;
+            var action = context.ActionDescriptor.ActionName;
+            if ((action == "Index" || action == "ChiTietXe" || action == "Search") && Session["MaNguoiDung"] == null) return;
             // Đạt sets the numeric user id in this server-side session after successful login.
             int id;
             if (!int.TryParse(Convert.ToString(Session["MaNguoiDung"]), out id)) {
-                context.Result = new HttpStatusCodeResult(401, "Can dang nhap qua module tai khoan."); return;
+                context.Result = RedirectToRoute("AuthAccount", new { action = "Login" }); return;
             }
             Current = Db.NguoiDung.SingleOrDefault(x => x.MaNguoiDung == id && x.HoatDong);
-            if (Current == null) { context.Result = new HttpStatusCodeResult(401); return; }
+            if (Current == null) { context.Result = RedirectToRoute("AuthAccount", new { action = "Login" }); return; }
             Role = Db.VaiTro.Where(x => x.MaVaiTro == Current.MaVaiTro).Select(x => x.TenVaiTro).Single();
             ViewBag.GiaHuyRole = Role;
             base.OnActionExecuting(context);
@@ -64,6 +65,125 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             return View(products);
         }
 
+        [HttpGet]
+        public ActionResult Search(string keyword)
+        {
+            string displayKeyword = (keyword ?? "").Trim();
+            if (displayKeyword.Length > 100) displayKeyword = displayKeyword.Substring(0, 100);
+            string term = displayKeyword.ToLowerInvariant();
+            var results = new System.Collections.Generic.List<HomeProduct>();
+
+            if (term.Length > 0)
+            {
+                results = Db.Xe.AsNoTracking()
+                    .Where(x => x.HoatDong &&
+                        (x.TenXe.ToLower().Contains(term) ||
+                         (x.MoTa != null && x.MoTa.ToLower().Contains(term))))
+                    .OrderBy(x => x.TenXe)
+                    .Select(x => new HomeProduct
+                    {
+                        MaXe = x.MaXe,
+                        TenXe = x.TenXe,
+                        GiaNiemYet = x.GiaNiemYet,
+                        GiaBan = x.GiaNiemYet
+                    }).ToList();
+
+                var ids = results.Select(x => x.MaXe).ToList();
+                var pricesById = Db.v_GiaXeHienTai.AsNoTracking()
+                    .Where(p => ids.Contains(p.MaXe))
+                    .ToList()
+                    .GroupBy(p => p.MaXe)
+                    .ToDictionary(g => g.Key, g => g.First().GiaBan);
+                var images = Db.AnhXe.AsNoTracking().Where(a => ids.Contains(a.MaXe))
+                    .OrderByDescending(a => a.AnhChinh).ThenBy(a => a.ThuTu).ToList();
+                var imagesById = images.GroupBy(a => a.MaXe)
+                    .ToDictionary(g => g.Key, g => g.First().DuongDan);
+
+                foreach (var item in results)
+                {
+                    decimal? salePrice;
+                    item.GiaBan = pricesById.TryGetValue(item.MaXe, out salePrice) && salePrice.HasValue
+                        ? salePrice.Value
+                        : item.GiaNiemYet;
+
+                    string image;
+                    item.Image = imagesById.TryGetValue(item.MaXe, out image) ? image : null;
+                }
+            }
+
+            return View(new VehicleSearchPage { Keyword = displayKeyword, Results = results });
+        }
+
+        // Trang chi tiết hỗ trợ truy cập bằng ID hoặc slug; ưu tiên ID nếu truyền cả hai.
+        public ActionResult ChiTietXe(int? id, string slug)
+        {
+            if (!id.HasValue && string.IsNullOrWhiteSpace(slug))
+                return new HttpStatusCodeResult(400, "Cần truyền id hoặc slug của xe.");
+
+            var vehicle = id.HasValue
+                ? Db.Xe.AsNoTracking().SingleOrDefault(x => x.MaXe == id.Value && x.HoatDong)
+                : Db.Xe.AsNoTracking().SingleOrDefault(x => x.Slug == slug && x.HoatDong);
+            if (vehicle == null) return HttpNotFound("Không tìm thấy xe.");
+
+            var currentPrice = Db.v_GiaXeHienTai.AsNoTracking().FirstOrDefault(x => x.MaXe == vehicle.MaXe);
+            decimal price = currentPrice == null ? vehicle.GiaNiemYet : (currentPrice.GiaBan ?? vehicle.GiaNiemYet);
+            var vehicleImages = Db.AnhXe.AsNoTracking().Where(a => a.MaXe == vehicle.MaXe)
+                .OrderByDescending(a => a.AnhChinh).ThenBy(a => a.ThuTu).ToList();
+            string mainImage = vehicleImages.Select(a => a.DuongDan).FirstOrDefault();
+
+            var colors = (from variant in Db.BienTheXe.AsNoTracking()
+                          join color in Db.MauSac.AsNoTracking() on variant.MaMau equals color.MaMau
+                          where variant.MaXe == vehicle.MaXe && variant.HoatDong
+                          orderby variant.MaBienThe
+                          select new VehicleColorOption
+                          {
+                              MaBienThe = variant.MaBienThe,
+                              TenMau = color.TenMau,
+                              MaHex = color.MaHex
+                          }).ToList();
+            foreach (var color in colors)
+            {
+                color.HinhAnh = vehicleImages.Where(a => a.MaBienThe == color.MaBienThe)
+                    .Select(a => a.DuongDan).FirstOrDefault();
+                if (string.IsNullOrWhiteSpace(color.HinhAnh)) color.HinhAnh = mainImage;
+            }
+
+            var relatedVehicles = Db.Xe.AsNoTracking()
+                .Where(other => other.HoatDong && other.MaLoaiXe == vehicle.MaLoaiXe && other.MaXe != vehicle.MaXe)
+                .OrderByDescending(other => other.NoiBat).ThenBy(other => other.MaXe).Take(4).ToList();
+            var relatedIds = relatedVehicles.Select(other => other.MaXe).ToList();
+            var relatedPrices = Db.v_GiaXeHienTai.AsNoTracking().Where(p => relatedIds.Contains(p.MaXe)).ToList()
+                .GroupBy(p => p.MaXe).ToDictionary(group => group.Key, group => group.First().GiaBan);
+            var relatedImages = Db.AnhXe.AsNoTracking().Where(a => relatedIds.Contains(a.MaXe))
+                .OrderByDescending(a => a.AnhChinh).ThenBy(a => a.ThuTu).ToList()
+                .GroupBy(a => a.MaXe).ToDictionary(group => group.Key, group => group.First().DuongDan);
+            var related = relatedVehicles.Select(other => new RelatedVehicle
+            {
+                MaXe = other.MaXe,
+                Slug = other.Slug,
+                TenXe = other.TenXe,
+                GiaNiemYet = other.GiaNiemYet,
+                GiaBan = relatedPrices.ContainsKey(other.MaXe) && relatedPrices[other.MaXe].HasValue
+                    ? relatedPrices[other.MaXe].Value : other.GiaNiemYet,
+                HinhAnh = relatedImages.ContainsKey(other.MaXe) ? relatedImages[other.MaXe] : null
+            }).ToList();
+
+            return View("ChiTietXe", new VehicleDetailPage
+            {
+                MaXe = vehicle.MaXe,
+                Slug = vehicle.Slug,
+                TenXe = vehicle.TenXe,
+                ThuongHieu = vehicle.ThuongHieu,
+                GiaNiemYet = vehicle.GiaNiemYet,
+                GiaBan = price,
+                MoTa = vehicle.MoTa,
+                ThongSo = vehicle.ThongSo,
+                AnhChinh = mainImage,
+                MauSac = colors,
+                XeLienQuan = related
+            });
+        }
+
         private CartPage Page()
         {
             var cart = Db.GioHang.SingleOrDefault(x => x.MaNguoiDung == Current.MaNguoiDung);
@@ -72,19 +192,29 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             var choices = (from b in Db.BienTheXe join x in Db.Xe on b.MaXe equals x.MaXe
                            join l in Db.LoaiXe on x.MaLoaiXe equals l.MaLoaiXe
                            join m in Db.MauSac on b.MaMau equals m.MaMau
-                           join p in Db.v_GiaXeHienTai on x.MaXe equals p.MaXe
+                           join priceRow in Db.v_GiaXeHienTai on x.MaXe equals priceRow.MaXe into priceRows
+                           from p in priceRows.DefaultIfEmpty()
                            join t in Db.v_TonKhoKhaDung on b.MaBienThe equals t.MaBienThe
                            where b.HoatDong && x.HoatDong && l.HoatDong && t.MaChiNhanh == branch
                            select new CartLine { MaXe=x.MaXe, MaBienThe=b.MaBienThe, TenXe=x.TenXe, TenMau=m.TenMau,
-                               GiaBan=p.GiaBan ?? 0, KhaDung=t.SoLuongCoTheBan ?? 0 }).ToList();
+                               GiaBan=p == null || !p.GiaBan.HasValue ? x.GiaNiemYet : p.GiaBan.Value,
+                               KhaDung=t.SoLuongCoTheBan ?? 0 }).ToList();
             var lines = cart == null ? new System.Collections.Generic.List<CartLine>() :
                 (from c in Db.ChiTietGioHang join b in Db.BienTheXe on c.MaBienThe equals b.MaBienThe
                  join x in Db.Xe on b.MaXe equals x.MaXe join m in Db.MauSac on b.MaMau equals m.MaMau
-                 join p in Db.v_GiaXeHienTai on x.MaXe equals p.MaXe
+                 join priceRow in Db.v_GiaXeHienTai on x.MaXe equals priceRow.MaXe into priceRows
+                 from p in priceRows.DefaultIfEmpty()
                  where c.MaGioHang == cart.MaGioHang
                  select new CartLine { MaXe=x.MaXe, MaBienThe=c.MaBienThe, TenXe=x.TenXe, TenMau=m.TenMau,
-                     SoLuong=c.SoLuong, GiaBan=p.GiaBan ?? 0 }).ToList();
-            foreach (var line in lines) line.KhaDung = choices.Where(x => x.MaBienThe == line.MaBienThe).Select(x => x.KhaDung).FirstOrDefault();
+                     SoLuong=c.SoLuong,
+                     GiaBan=p == null || !p.GiaBan.HasValue ? x.GiaNiemYet : p.GiaBan.Value }).ToList();
+            var availableByVariant = choices.GroupBy(x => x.MaBienThe)
+                .ToDictionary(g => g.Key, g => g.First().KhaDung);
+            foreach (var line in lines)
+            {
+                int available;
+                line.KhaDung = availableByVariant.TryGetValue(line.MaBienThe, out available) ? available : 0;
+            }
             return new CartPage { MaChiNhanh=branch, ChiNhanh=branches, Lines=lines, Choices=choices };
         }
         public ActionResult GioHang(int? maXe = null, int? maBienThe = null)
@@ -109,15 +239,17 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             return RedirectToAction("GioHang");
         }
         [HttpPost, ValidateAntiForgeryToken]
-        public ActionResult Them(int maBienThe, int soLuong, int maChiNhanh)
+        public ActionResult Them(int maBienThe, int soLuong, int? maChiNhanh = null)
         {
             Mutate(cart => {
                 if (cart == null) {
-                    if (!Db.ChiNhanh.Any(x => x.MaChiNhanh == maChiNhanh && x.HoatDong)) throw new InvalidOperationException("Chọn chi nhánh đang hoạt động.");
-                    cart = new GioHang { MaNguoiDung=Current.MaNguoiDung, MaChiNhanh=maChiNhanh };
+                    int selectedBranch = maChiNhanh ?? Db.ChiNhanh.Where(x => x.HoatDong)
+                        .OrderBy(x => x.TenChiNhanh).Select(x => (int?)x.MaChiNhanh).FirstOrDefault() ?? 0;
+                    if (!Db.ChiNhanh.Any(x => x.MaChiNhanh == selectedBranch && x.HoatDong)) throw new InvalidOperationException("Chọn chi nhánh đang hoạt động.");
+                    cart = new GioHang { MaNguoiDung=Current.MaNguoiDung, MaChiNhanh=selectedBranch };
                     Db.GioHang.Add(cart); Db.SaveChanges();
                 }
-                if (cart.MaChiNhanh != maChiNhanh) throw new InvalidOperationException("Giỏ hàng đang thuộc chi nhánh khác.");
+                if (maChiNhanh.HasValue && cart.MaChiNhanh != maChiNhanh.Value) throw new InvalidOperationException("Giỏ hàng đang thuộc chi nhánh khác.");
                 var line = Db.ChiTietGioHang.SingleOrDefault(x => x.MaGioHang == cart.MaGioHang && x.MaBienThe == maBienThe);
                 long total = (long)(line == null ? 0 : line.SoLuong) + soLuong;
                 if (soLuong < 1 || total > int.MaxValue) throw new InvalidOperationException("Số lượng không hợp lệ.");

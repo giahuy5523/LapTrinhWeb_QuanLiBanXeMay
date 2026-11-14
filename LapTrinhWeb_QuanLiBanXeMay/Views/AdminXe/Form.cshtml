@@ -1,0 +1,65 @@
+@model LapTrinhWeb_QuanLiBanXeMay.Models.AdminVehicleFormViewModel
+@{
+    bool editing = Model.MaXe.HasValue;
+    string action = editing ? "Edit" : "Create";
+    ViewBag.Title = editing ? "Chỉnh sửa xe" : "Thêm xe";
+}
+<div class="container py-4">
+    <h1 class="h2 mb-4">@ViewBag.Title</h1>
+    @using (Html.BeginForm(action, "AdminXe", new { id = Model.MaXe }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+    {
+        @Html.AntiForgeryToken()
+        if (editing) { @Html.HiddenFor(m => m.MaXe) }
+        @Html.ValidationSummary(true, "Vui lòng kiểm tra lại thông tin.", new { @class = "alert alert-danger" })
+        <div class="row g-3">
+            <div class="col-md-8">
+                @Html.LabelFor(m => m.TenXe, new { @class = "form-label" })
+                @Html.TextBoxFor(m => m.TenXe, new { @class = "form-control", maxlength = "150" })
+                @Html.ValidationMessageFor(m => m.TenXe, "", new { @class = "text-danger" })
+            </div>
+            <div class="col-md-4">
+                @Html.LabelFor(m => m.ThuongHieu, new { @class = "form-label" })
+                @Html.TextBoxFor(m => m.ThuongHieu, new { @class = "form-control", maxlength = "50" })
+                @Html.ValidationMessageFor(m => m.ThuongHieu, "", new { @class = "text-danger" })
+            </div>
+            <div class="col-md-4">
+                @Html.LabelFor(m => m.MaLoaiXe, new { @class = "form-label" })
+                @Html.DropDownListFor(m => m.MaLoaiXe, Model.LoaiXeOptions, "-- Chọn loại xe --", new { @class = "form-select" })
+                @Html.ValidationMessageFor(m => m.MaLoaiXe, "", new { @class = "text-danger" })
+            </div>
+            <div class="col-md-4">
+                @Html.LabelFor(m => m.GiaNiemYet, new { @class = "form-label" })
+                @Html.TextBoxFor(m => m.GiaNiemYet, new { @class = "form-control", type = "number", min = "1", step = "1" })
+                @Html.ValidationMessageFor(m => m.GiaNiemYet, "", new { @class = "text-danger" })
+            </div>
+            <div class="col-12">
+                @Html.LabelFor(m => m.MoTa, new { @class = "form-label" })
+                @Html.TextAreaFor(m => m.MoTa, 5, 60, new { @class = "form-control" })
+                @Html.ValidationMessageFor(m => m.MoTa, "", new { @class = "text-danger" })
+            </div>
+            <div class="col-12">
+                @Html.LabelFor(m => m.ThongSo, new { @class = "form-label" })
+                @Html.TextAreaFor(m => m.ThongSo, 5, 60, new { @class = "form-control", maxlength = "4000" })
+                @Html.ValidationMessageFor(m => m.ThongSo, "", new { @class = "text-danger" })
+            </div>
+            <div class="col-12 d-flex gap-4">
+                <div class="form-check">@Html.CheckBoxFor(m => m.HoatDong, new { @class = "form-check-input" }) @Html.LabelFor(m => m.HoatDong, new { @class = "form-check-label" })</div>
+                <div class="form-check">@Html.CheckBoxFor(m => m.NoiBat, new { @class = "form-check-input" }) @Html.LabelFor(m => m.NoiBat, new { @class = "form-check-label" })</div>
+            </div>
+            <div class="col-12">
+                @Html.LabelFor(m => m.ImageFile, new { @class = "form-label" })
+                <input type="file" name="ImageFile" id="ImageFile" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                <div class="form-text">JPG, PNG hoặc WebP; tối đa 5 MB. Ảnh được lưu trong Content/Img.</div>
+                @Html.ValidationMessageFor(m => m.ImageFile, "", new { @class = "text-danger" })
+                @if (!string.IsNullOrWhiteSpace(Model.ExistingImage))
+                {
+                    <div class="mt-3"><p class="mb-1">Ảnh hiện tại</p><img src="@Url.Content(Model.ExistingImage)" alt="Ảnh xe hiện tại" class="img-thumbnail" style="max-width:220px;max-height:160px" /></div>
+                }
+            </div>
+            <div class="col-12 d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">@(editing ? "Lưu thay đổi" : "Tạo xe")</button>
+                <a class="btn btn-outline-secondary" href="@Url.Action("Index")">Hủy</a>
+            </div>
+        </div>
+    }
+</div>

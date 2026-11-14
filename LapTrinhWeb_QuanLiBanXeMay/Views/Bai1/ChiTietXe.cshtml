@@ -1,0 +1,123 @@
+@model LapTrinhWeb_QuanLiBanXeMay.Models.VehicleDetailPage
+@{
+    Layout = "~/Views/Shared/_LayoutBai1.cshtml";
+    ViewBag.Title = Model.TenXe;
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    Func<string, string> imageUrl = path => string.IsNullOrWhiteSpace(path)
+        ? Url.Content("~/Content/Reference/logo.png")
+        : Url.Content(path.StartsWith("~/") ? path : "~/" + path.TrimStart('/'));
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Bai1")">Trang chủ</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.TenXe</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4 g-lg-5">
+        <div class="col-lg-6">
+            <img id="vehicle-main-image" class="img-fluid w-100 rounded-3 border" src="@imageUrl(Model.AnhChinh)" alt="@Model.TenXe" />
+            @if (Model.MauSac != null && Model.MauSac.Any(m => !string.IsNullOrWhiteSpace(m.HinhAnh)))
+            {
+                <div class="row row-cols-3 g-2 mt-2">
+                    @foreach (var color in Model.MauSac.Where(m => !string.IsNullOrWhiteSpace(m.HinhAnh)))
+                    {
+                        <div class="col"><button type="button" class="vehicle-gallery-thumb border-0 bg-transparent p-0 w-100" data-image-url="@imageUrl(color.HinhAnh)" data-color-name="@color.TenMau" aria-label="Xem @Model.TenXe màu @color.TenMau"><img class="img-fluid rounded border" src="@imageUrl(color.HinhAnh)" alt="@Model.TenXe - @color.TenMau" /></button></div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-6">
+            <p class="text-secondary mb-1">@Model.ThuongHieu</p>
+            <h1 class="h2 fw-bold">@Model.TenXe</h1>
+            <div class="d-flex align-items-baseline gap-3 my-3">
+                <span class="fs-3 fw-bold text-danger">@Model.GiaBan.ToString("N0", culture) ₫</span>
+                @if (Model.GiaBan < Model.GiaNiemYet)
+                {
+                    <del class="text-secondary">@Model.GiaNiemYet.ToString("N0", culture) ₫</del>
+                    <span class="badge text-bg-danger">Khuyến mãi</span>
+                }
+            </div>
+
+            <h2 class="h5 mt-4">Chọn màu xe</h2>
+            @if (Model.MauSac != null && Model.MauSac.Any())
+            {
+                using (Html.BeginForm("Them", "Bai1", FormMethod.Post, new { @class = "mt-3" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="d-flex flex-wrap gap-3" role="radiogroup" aria-label="Chọn màu xe">
+                    @for (int i = 0; i < Model.MauSac.Count; i++)
+                    {
+                        var color = Model.MauSac[i];
+                        <label class="border rounded p-2 text-center" style="cursor:pointer;min-width:120px">
+                            <input type="radio" name="maBienThe" value="@color.MaBienThe" data-vehicle-color="true" data-image-url="@imageUrl(color.HinhAnh)" data-color-name="@color.TenMau" required="required" @(i == 0 ? "checked=\"checked\"" : "") />
+                            @if (!string.IsNullOrWhiteSpace(color.HinhAnh))
+                            {
+                                <img src="@imageUrl(color.HinhAnh)" alt="@color.TenMau" width="96" height="72" class="d-block object-fit-contain mb-1" />
+                            }
+                            else
+                            {
+                                <span class="d-block rounded-circle mx-auto mb-2 border" style="width:32px;height:32px;background-color:@color.MaHex"></span>
+                            }
+                            <span>@color.TenMau</span>
+                        </label>
+                    }
+                    </div>
+                    <div class="d-flex flex-wrap align-items-end gap-3 mt-3">
+                        <div>
+                            <label class="form-label" for="quantity">Số lượng</label>
+                            <input class="form-control" id="quantity" name="soLuong" type="number" min="1" max="2147483647" value="1" required="required" />
+                        </div>
+                        <button class="btn btn-primary btn-lg" type="submit">Thêm vào giỏ hàng</button>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="text-secondary">Hiện chưa có thông tin biến thể màu.</p>
+                <a class="btn btn-outline-secondary" href="@Url.Action("GioHang", "Bai1", new { maXe = Model.MaXe })">Mở giỏ hàng</a>
+            }
+            <a class="btn btn-outline-secondary mt-3" href="@Url.Action("Index", "Bai1")">Tiếp tục xem xe</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.MoTa) || !string.IsNullOrWhiteSpace(Model.ThongSo))
+    {
+        <section class="mt-5 pt-4 border-top">
+            <h2 class="h3 mb-4">Thông tin bổ sung</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.MoTa))
+            {
+                <div class="mb-4"><h3 class="h5">Mô tả</h3><p class="text-body-secondary">@Model.MoTa</p></div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.ThongSo))
+            {
+                <div><h3 class="h5">Thông số kỹ thuật</h3><div class="border rounded p-3 bg-white">@Html.Raw(HttpUtility.HtmlEncode(Model.ThongSo).Replace("\r\n", "<br />").Replace("\n", "<br />"))</div></div>
+            }
+        </section>
+    }
+
+    @if (Model.XeLienQuan != null && Model.XeLienQuan.Any())
+    {
+        <section class="mt-5 pt-4 border-top">
+            <h2 class="h3 mb-4">Xe liên quan</h2>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+                @foreach (var item in Model.XeLienQuan)
+                {
+                    <div class="col">
+                        <a class="card h-100 text-decoration-none text-dark" href="@Url.Action("ChiTietXe", "Bai1", new { slug = item.Slug })">
+                            <img class="card-img-top p-2" src="@imageUrl(item.HinhAnh)" alt="@item.TenXe" />
+                            <div class="card-body">
+                                <h3 class="h6 card-title">@item.TenXe</h3>
+                                <strong class="text-danger">@item.GiaBan.ToString("N0", culture) ₫</strong>
+                                @if (item.GiaBan < item.GiaNiemYet) { <del class="d-block small text-secondary">@item.GiaNiemYet.ToString("N0", culture) ₫</del> }
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</div>

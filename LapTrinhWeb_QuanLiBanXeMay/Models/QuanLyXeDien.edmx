@@ -1,34 +1,34 @@
-<edmx:Edmx Version="2.0" xmlns:edmx="http://schemas.microsoft.com/ado/2008/10/edmx">
+﻿<!----><edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx">
   <edmx:Runtime>
     <edmx:StorageModels>
-      <Schema Namespace="LapTrinhWeb_QuanLiBanXeMay.Models.Store" Alias="Self" Provider="System.Data.SqlClient" ProviderManifestToken="2008" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns="http://schemas.microsoft.com/ado/2009/02/edm/ssdl">
+      <Schema Namespace="LapTrinhWeb_QuanLiBanXeMay.Models.Store" Alias="Self" Provider="System.Data.SqlClient" ProviderManifestToken="2008" xmlns="http://schemas.microsoft.com/ado/2006/04/edm/ssdl">
         <EntityContainer Name="LapTrinhWeb_QuanLiBanXeMayModelsStoreContainer">
-          <EntitySet Name="AnhXe" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.AnhXe" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="BienTheXe" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.BienTheXe" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="ChiNhanh" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ChiNhanh" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="ChinhSachBaoHanh" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ChinhSachBaoHanh" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="ChiTietDonHang" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ChiTietDonHang" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="ChiTietGioHang" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ChiTietGioHang" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="ChiTietPhieuNhap" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ChiTietPhieuNhap" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="DangNhapNgoai" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.DangNhapNgoai" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="DanhGia" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.DanhGia" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="DonHang" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.DonHang" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="GioHang" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.GioHang" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="KhuyenMai" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.KhuyenMai" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="LichSuDonHang" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.LichSuDonHang" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="LoaiXe" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.LoaiXe" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="MauSac" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.MauSac" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="NguoiDung" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.NguoiDung" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="NhaCungCap" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.NhaCungCap" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="PhieuBaoHanh" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.PhieuBaoHanh" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="PhieuNhap" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.PhieuNhap" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="ThanhToan" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ThanhToan" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="TokenTaiKhoan" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.TokenTaiKhoan" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="TonKho" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.TonKho" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="VaiTro" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.VaiTro" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="Xe" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.Xe" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="XeBanGiao" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.XeBanGiao" store:Type="Tables" Schema="dbo" />
-          <EntitySet Name="v_DoanhThuNgay" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.v_DoanhThuNgay" store:Type="Views" store:Schema="dbo" store:Name="v_DoanhThuNgay">
+          <EntitySet Name="AnhXe" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.AnhXe" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="BienTheXe" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.BienTheXe" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="ChiNhanh" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ChiNhanh" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="ChinhSachBaoHanh" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ChinhSachBaoHanh" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="ChiTietDonHang" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ChiTietDonHang" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="ChiTietGioHang" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ChiTietGioHang" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="ChiTietPhieuNhap" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ChiTietPhieuNhap" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="DangNhapNgoai" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.DangNhapNgoai" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="DanhGia" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.DanhGia" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="DonHang" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.DonHang" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="GioHang" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.GioHang" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="KhuyenMai" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.KhuyenMai" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="LichSuDonHang" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.LichSuDonHang" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="LoaiXe" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.LoaiXe" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="MauSac" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.MauSac" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="NguoiDung" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.NguoiDung" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="NhaCungCap" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.NhaCungCap" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="PhieuBaoHanh" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.PhieuBaoHanh" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="PhieuNhap" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.PhieuNhap" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="ThanhToan" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.ThanhToan" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="TokenTaiKhoan" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.TokenTaiKhoan" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="TonKho" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.TonKho" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="VaiTro" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.VaiTro" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="Xe" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.Xe" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="XeBanGiao" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.XeBanGiao" store:Type="Tables" Schema="dbo" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" />
+          <EntitySet Name="v_DoanhThuNgay" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.v_DoanhThuNgay" store:Type="Views" store:Schema="dbo" store:Name="v_DoanhThuNgay" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator">
             <DefiningQuery>SELECT 
 [v_DoanhThuNgay].[MaChiNhanh] AS [MaChiNhanh], 
 [v_DoanhThuNgay].[NgayVietNam] AS [NgayVietNam], 
@@ -38,7 +38,7 @@
 [v_DoanhThuNgay].[TongThu] AS [TongThu]
 FROM [dbo].[v_DoanhThuNgay] AS [v_DoanhThuNgay]</DefiningQuery>
           </EntitySet>
-          <EntitySet Name="v_GiaXeHienTai" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.v_GiaXeHienTai" store:Type="Views" store:Schema="dbo" store:Name="v_GiaXeHienTai">
+          <EntitySet Name="v_GiaXeHienTai" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.v_GiaXeHienTai" store:Type="Views" store:Schema="dbo" store:Name="v_GiaXeHienTai" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator">
             <DefiningQuery>SELECT 
 [v_GiaXeHienTai].[MaXe] AS [MaXe], 
 [v_GiaXeHienTai].[TenXe] AS [TenXe], 
@@ -47,7 +47,7 @@ FROM [dbo].[v_DoanhThuNgay] AS [v_DoanhThuNgay]</DefiningQuery>
 [v_GiaXeHienTai].[GiaBan] AS [GiaBan]
 FROM [dbo].[v_GiaXeHienTai] AS [v_GiaXeHienTai]</DefiningQuery>
           </EntitySet>
-          <EntitySet Name="v_TonKhoKhaDung" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.v_TonKhoKhaDung" store:Type="Views" store:Schema="dbo" store:Name="v_TonKhoKhaDung">
+          <EntitySet Name="v_TonKhoKhaDung" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.Store.v_TonKhoKhaDung" store:Type="Views" store:Schema="dbo" store:Name="v_TonKhoKhaDung" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator">
             <DefiningQuery>SELECT 
 [v_TonKhoKhaDung].[MaTonKho] AS [MaTonKho], 
 [v_TonKhoKhaDung].[MaChiNhanh] AS [MaChiNhanh], 
@@ -1057,8 +1057,8 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
       </Schema>
     </edmx:StorageModels>
     <edmx:ConceptualModels>
-      <Schema Namespace="LapTrinhWeb_QuanLiBanXeMay.Models" Alias="Self" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns="http://schemas.microsoft.com/ado/2008/09/edm">
-        <EntityContainer Name="QuanLyXeDienEntities" annotation:LazyLoadingEnabled="true">
+      <Schema Namespace="LapTrinhWeb_QuanLiBanXeMay.Models" Alias="Self" xmlns="http://schemas.microsoft.com/ado/2006/04/edm">
+        <EntityContainer Name="QuanLyXeDienEntities" annotation:LazyLoadingEnabled="true" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation">
           <EntitySet Name="AnhXe" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.AnhXe" />
           <EntitySet Name="BienTheXe" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.BienTheXe" />
           <EntitySet Name="ChiNhanh" EntityType="LapTrinhWeb_QuanLiBanXeMay.Models.ChiNhanh" />
@@ -1240,7 +1240,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaAnh" />
           </Key>
-          <Property Name="MaAnh" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaAnh" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaXe" Type="Int32" Nullable="false" />
           <Property Name="MaBienThe" Type="Int32" />
           <Property Name="DuongDan" Type="String" Nullable="false" MaxLength="500" Unicode="true" FixedLength="false" />
@@ -1253,7 +1253,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaBienThe" />
           </Key>
-          <Property Name="MaBienThe" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaBienThe" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaXe" Type="Int32" Nullable="false" />
           <Property Name="MaMau" Type="Int32" Nullable="false" />
           <Property Name="SKU" Type="String" Nullable="false" MaxLength="60" Unicode="false" FixedLength="false" />
@@ -1269,7 +1269,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaChiNhanh" />
           </Key>
-          <Property Name="MaChiNhanh" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaChiNhanh" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="TenChiNhanh" Type="String" Nullable="false" MaxLength="150" Unicode="true" FixedLength="false" />
           <Property Name="DiaChi" Type="String" Nullable="false" MaxLength="300" Unicode="true" FixedLength="false" />
           <Property Name="DienThoai" Type="String" MaxLength="20" Unicode="false" FixedLength="false" />
@@ -1286,7 +1286,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaChinhSach" />
           </Key>
-          <Property Name="MaChinhSach" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaChinhSach" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaXe" Type="Int32" Nullable="false" />
           <Property Name="TenChinhSach" Type="String" Nullable="false" MaxLength="150" Unicode="true" FixedLength="false" />
           <Property Name="SoThang" Type="Int32" Nullable="false" />
@@ -1300,7 +1300,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaChiTietDon" />
           </Key>
-          <Property Name="MaChiTietDon" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaChiTietDon" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaDonHang" Type="Int32" Nullable="false" />
           <Property Name="MaBienThe" Type="Int32" Nullable="false" />
           <Property Name="MaKhuyenMai" Type="Int32" />
@@ -1309,8 +1309,8 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Property Name="SoLuong" Type="Int32" Nullable="false" />
           <Property Name="GiaGoc" Type="Decimal" Nullable="false" Precision="18" Scale="0" />
           <Property Name="GiamMoiXe" Type="Decimal" Nullable="false" Precision="18" Scale="0" />
-          <Property Name="DonGia" Type="Decimal" Precision="18" Scale="0" annotation:StoreGeneratedPattern="Computed" />
-          <Property Name="ThanhTien" Type="Decimal" Precision="18" Scale="0" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="DonGia" Type="Decimal" Precision="18" Scale="0" annotation:StoreGeneratedPattern="Computed" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
+          <Property Name="ThanhTien" Type="Decimal" Precision="18" Scale="0" annotation:StoreGeneratedPattern="Computed" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <NavigationProperty Name="BienTheXe" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__ChiTietDo__MaBie__2CF2ADDF" FromRole="ChiTietDonHang" ToRole="BienTheXe" />
           <NavigationProperty Name="DonHang" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__ChiTietDo__MaDon__2BFE89A6" FromRole="ChiTietDonHang" ToRole="DonHang" />
           <NavigationProperty Name="KhuyenMai" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__ChiTietDo__MaKhu__2DE6D218" FromRole="ChiTietDonHang" ToRole="KhuyenMai" />
@@ -1320,7 +1320,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaChiTietGio" />
           </Key>
-          <Property Name="MaChiTietGio" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaChiTietGio" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaGioHang" Type="Int32" Nullable="false" />
           <Property Name="MaBienThe" Type="Int32" Nullable="false" />
           <Property Name="SoLuong" Type="Int32" Nullable="false" />
@@ -1331,12 +1331,12 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaChiTietNhap" />
           </Key>
-          <Property Name="MaChiTietNhap" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaChiTietNhap" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaPhieuNhap" Type="Int32" Nullable="false" />
           <Property Name="MaBienThe" Type="Int32" Nullable="false" />
           <Property Name="SoLuong" Type="Int32" Nullable="false" />
           <Property Name="DonGiaNhap" Type="Decimal" Nullable="false" Precision="18" Scale="0" />
-          <Property Name="ThanhTien" Type="Decimal" Precision="18" Scale="0" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="ThanhTien" Type="Decimal" Precision="18" Scale="0" annotation:StoreGeneratedPattern="Computed" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <NavigationProperty Name="BienTheXe" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__ChiTietPh__MaBie__0F624AF8" FromRole="ChiTietPhieuNhap" ToRole="BienTheXe" />
           <NavigationProperty Name="PhieuNhap" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__ChiTietPh__MaPhi__0E6E26BF" FromRole="ChiTietPhieuNhap" ToRole="PhieuNhap" />
         </EntityType>
@@ -1344,7 +1344,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaDangNhapNgoai" />
           </Key>
-          <Property Name="MaDangNhapNgoai" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaDangNhapNgoai" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaNguoiDung" Type="Int32" Nullable="false" />
           <Property Name="NhaCungCap" Type="String" Nullable="false" MaxLength="20" Unicode="false" FixedLength="false" />
           <Property Name="DinhDanhNgoai" Type="String" Nullable="false" MaxLength="255" Unicode="false" FixedLength="false" />
@@ -1354,7 +1354,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaDanhGia" />
           </Key>
-          <Property Name="MaDanhGia" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaDanhGia" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaKhachHang" Type="Int32" Nullable="false" />
           <Property Name="MaXe" Type="Int32" Nullable="false" />
           <Property Name="SoSao" Type="Int32" Nullable="false" />
@@ -1368,7 +1368,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaDonHang" />
           </Key>
-          <Property Name="MaDonHang" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaDonHang" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaKhachHang" Type="Int32" Nullable="false" />
           <Property Name="MaChiNhanh" Type="Int32" Nullable="false" />
           <Property Name="TenNguoiNhan" Type="String" Nullable="false" MaxLength="100" Unicode="true" FixedLength="false" />
@@ -1378,11 +1378,11 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Property Name="TrangThai" Type="String" Nullable="false" MaxLength="15" Unicode="false" FixedLength="false" />
           <Property Name="TienHang" Type="Decimal" Nullable="false" Precision="18" Scale="0" />
           <Property Name="PhiGiaoHang" Type="Decimal" Nullable="false" Precision="18" Scale="0" />
-          <Property Name="TongThanhToan" Type="Decimal" Precision="18" Scale="0" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="TongThanhToan" Type="Decimal" Precision="18" Scale="0" annotation:StoreGeneratedPattern="Computed" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="NgayDat" Type="DateTime" Nullable="false" />
           <Property Name="NgayHoanTat" Type="DateTime" />
           <Property Name="GhiChu" Type="String" MaxLength="500" Unicode="true" FixedLength="false" />
-          <Property Name="PhienBan" Type="Binary" Nullable="false" MaxLength="8" FixedLength="true" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="PhienBan" Type="Binary" Nullable="false" MaxLength="8" FixedLength="true" annotation:StoreGeneratedPattern="Computed" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <NavigationProperty Name="ChiNhanh" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__DonHang__MaChiNh__1F98B2C1" FromRole="DonHang" ToRole="ChiNhanh" />
           <NavigationProperty Name="ChiTietDonHang" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__ChiTietDo__MaDon__2BFE89A6" FromRole="DonHang" ToRole="ChiTietDonHang" />
           <NavigationProperty Name="NguoiDung" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__DonHang__MaKhach__1EA48E88" FromRole="DonHang" ToRole="NguoiDung" />
@@ -1393,7 +1393,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaGioHang" />
           </Key>
-          <Property Name="MaGioHang" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaGioHang" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaNguoiDung" Type="Int32" Nullable="false" />
           <Property Name="MaChiNhanh" Type="Int32" Nullable="false" />
           <NavigationProperty Name="ChiNhanh" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__GioHang__MaChiNh__160F4887" FromRole="GioHang" ToRole="ChiNhanh" />
@@ -1404,7 +1404,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaKhuyenMai" />
           </Key>
-          <Property Name="MaKhuyenMai" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaKhuyenMai" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaXe" Type="Int32" Nullable="false" />
           <Property Name="TenKhuyenMai" Type="String" Nullable="false" MaxLength="150" Unicode="true" FixedLength="false" />
           <Property Name="KieuGiam" Type="String" Nullable="false" MaxLength="10" Unicode="false" FixedLength="false" />
@@ -1419,7 +1419,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaLichSu" />
           </Key>
-          <Property Name="MaLichSu" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaLichSu" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaDonHang" Type="Int32" Nullable="false" />
           <Property Name="TrangThaiCu" Type="String" MaxLength="15" Unicode="false" FixedLength="false" />
           <Property Name="TrangThaiMoi" Type="String" Nullable="false" MaxLength="15" Unicode="false" FixedLength="false" />
@@ -1433,7 +1433,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaLoaiXe" />
           </Key>
-          <Property Name="MaLoaiXe" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaLoaiXe" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="TenLoaiXe" Type="String" Nullable="false" MaxLength="100" Unicode="true" FixedLength="false" />
           <Property Name="HoatDong" Type="Boolean" Nullable="false" />
           <NavigationProperty Name="Xe" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__Xe__MaLoaiXe__5AEE82B9" FromRole="LoaiXe" ToRole="Xe" />
@@ -1442,7 +1442,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaMau" />
           </Key>
-          <Property Name="MaMau" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaMau" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="TenMau" Type="String" Nullable="false" MaxLength="60" Unicode="true" FixedLength="false" />
           <Property Name="MaHex" Type="String" MaxLength="7" Unicode="false" FixedLength="false" />
           <NavigationProperty Name="BienTheXe" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__BienTheXe__MaMau__68487DD7" FromRole="MauSac" ToRole="BienTheXe" />
@@ -1451,12 +1451,12 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaNguoiDung" />
           </Key>
-          <Property Name="MaNguoiDung" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaNguoiDung" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaVaiTro" Type="Int32" Nullable="false" />
           <Property Name="MaChiNhanh" Type="Int32" />
           <Property Name="HoTen" Type="String" Nullable="false" MaxLength="100" Unicode="true" FixedLength="false" />
           <Property Name="Email" Type="String" Nullable="false" MaxLength="254" Unicode="true" FixedLength="false" />
-          <Property Name="EmailChuan" Type="String" MaxLength="254" Unicode="true" FixedLength="false" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="EmailChuan" Type="String" MaxLength="254" Unicode="true" FixedLength="false" annotation:StoreGeneratedPattern="Computed" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="DienThoai" Type="String" MaxLength="20" Unicode="false" FixedLength="false" />
           <Property Name="DiaChi" Type="String" MaxLength="300" Unicode="true" FixedLength="false" />
           <Property Name="MatKhauBam" Type="Binary" MaxLength="32" FixedLength="false" />
@@ -1465,7 +1465,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Property Name="EmailDaXacMinh" Type="Boolean" Nullable="false" />
           <Property Name="HoatDong" Type="Boolean" Nullable="false" />
           <Property Name="NgayTao" Type="DateTime" Nullable="false" />
-          <Property Name="PhienBan" Type="Binary" Nullable="false" MaxLength="8" FixedLength="true" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="PhienBan" Type="Binary" Nullable="false" MaxLength="8" FixedLength="true" annotation:StoreGeneratedPattern="Computed" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <NavigationProperty Name="ChiNhanh" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__NguoiDung__MaChi__412EB0B6" FromRole="NguoiDung" ToRole="ChiNhanh" />
           <NavigationProperty Name="DangNhapNgoai" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__DangNhapN__MaNgu__49C3F6B7" FromRole="NguoiDung" ToRole="DangNhapNgoai" />
           <NavigationProperty Name="DanhGia" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__DanhGia__MaKhach__5D95E53A" FromRole="NguoiDung" ToRole="DanhGia" />
@@ -1482,7 +1482,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaNhaCungCap" />
           </Key>
-          <Property Name="MaNhaCungCap" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaNhaCungCap" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="TenNhaCungCap" Type="String" Nullable="false" MaxLength="150" Unicode="true" FixedLength="false" />
           <Property Name="DiaChi" Type="String" MaxLength="300" Unicode="true" FixedLength="false" />
           <Property Name="DienThoai" Type="String" MaxLength="20" Unicode="false" FixedLength="false" />
@@ -1494,7 +1494,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaPhieuBaoHanh" />
           </Key>
-          <Property Name="MaPhieuBaoHanh" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaPhieuBaoHanh" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaXeBanGiao" Type="Int32" Nullable="false" />
           <Property Name="MaChiNhanh" Type="Int32" Nullable="false" />
           <Property Name="NguoiTiepNhan" Type="Int32" Nullable="false" />
@@ -1512,7 +1512,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaPhieuNhap" />
           </Key>
-          <Property Name="MaPhieuNhap" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaPhieuNhap" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaChiNhanh" Type="Int32" Nullable="false" />
           <Property Name="MaNhaCungCap" Type="Int32" Nullable="false" />
           <Property Name="NguoiLap" Type="Int32" Nullable="false" />
@@ -1529,7 +1529,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaThanhToan" />
           </Key>
-          <Property Name="MaThanhToan" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaThanhToan" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaDonHang" Type="Int32" Nullable="false" />
           <Property Name="TrangThai" Type="String" Nullable="false" MaxLength="20" Unicode="false" FixedLength="false" />
           <Property Name="SoTien" Type="Decimal" Nullable="false" Precision="18" Scale="0" />
@@ -1542,7 +1542,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaToken" />
           </Key>
-          <Property Name="MaToken" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaToken" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaNguoiDung" Type="Int32" Nullable="false" />
           <Property Name="LoaiToken" Type="String" Nullable="false" MaxLength="20" Unicode="false" FixedLength="false" />
           <Property Name="TokenBam" Type="Binary" Nullable="false" MaxLength="32" FixedLength="true" />
@@ -1555,12 +1555,12 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaTonKho" />
           </Key>
-          <Property Name="MaTonKho" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaTonKho" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaChiNhanh" Type="Int32" Nullable="false" />
           <Property Name="MaBienThe" Type="Int32" Nullable="false" />
           <Property Name="SoLuongTon" Type="Int32" Nullable="false" />
           <Property Name="SoLuongGiu" Type="Int32" Nullable="false" />
-          <Property Name="PhienBan" Type="Binary" Nullable="false" MaxLength="8" FixedLength="true" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="PhienBan" Type="Binary" Nullable="false" MaxLength="8" FixedLength="true" annotation:StoreGeneratedPattern="Computed" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <NavigationProperty Name="BienTheXe" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__TonKho__MaBienTh__75A278F5" FromRole="TonKho" ToRole="BienTheXe" />
           <NavigationProperty Name="ChiNhanh" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__TonKho__MaChiNha__74AE54BC" FromRole="TonKho" ToRole="ChiNhanh" />
         </EntityType>
@@ -1568,7 +1568,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaVaiTro" />
           </Key>
-          <Property Name="MaVaiTro" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaVaiTro" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="TenVaiTro" Type="String" Nullable="false" MaxLength="20" Unicode="false" FixedLength="false" />
           <NavigationProperty Name="NguoiDung" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__NguoiDung__MaVai__403A8C7D" FromRole="VaiTro" ToRole="NguoiDung" />
         </EntityType>
@@ -1576,7 +1576,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaXe" />
           </Key>
-          <Property Name="MaXe" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaXe" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaLoaiXe" Type="Int32" Nullable="false" />
           <Property Name="TenXe" Type="String" Nullable="false" MaxLength="150" Unicode="true" FixedLength="false" />
           <Property Name="Slug" Type="String" Nullable="false" MaxLength="160" Unicode="false" FixedLength="false" />
@@ -1589,7 +1589,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Property Name="HoatDong" Type="Boolean" Nullable="false" />
           <Property Name="NoiBat" Type="Boolean" Nullable="false" />
           <Property Name="NgayTao" Type="DateTime" Nullable="false" />
-          <Property Name="PhienBan" Type="Binary" Nullable="false" MaxLength="8" FixedLength="true" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="PhienBan" Type="Binary" Nullable="false" MaxLength="8" FixedLength="true" annotation:StoreGeneratedPattern="Computed" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <NavigationProperty Name="AnhXe" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__AnhXe__MaXe__6C190EBB" FromRole="Xe" ToRole="AnhXe" />
           <NavigationProperty Name="BienTheXe" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__BienTheXe__MaXe__6754599E" FromRole="Xe" ToRole="BienTheXe" />
           <NavigationProperty Name="ChinhSachBaoHanh" Relationship="LapTrinhWeb_QuanLiBanXeMay.Models.FK__ChinhSachB__MaXe__42E1EEFE" FromRole="Xe" ToRole="ChinhSachBaoHanh" />
@@ -1601,7 +1601,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
           <Key>
             <PropertyRef Name="MaXeBanGiao" />
           </Key>
-          <Property Name="MaXeBanGiao" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="MaXeBanGiao" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" />
           <Property Name="MaChiTietDon" Type="Int32" Nullable="false" />
           <Property Name="SoThuTu" Type="Int32" Nullable="false" />
           <Property Name="SoKhung" Type="String" Nullable="false" MaxLength="50" Unicode="false" FixedLength="false" />
@@ -2108,7 +2108,7 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
       </Schema>
     </edmx:ConceptualModels>
     <edmx:Mappings>
-      <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2008/09/mapping/cs">
+      <Mapping Space="C-S" xmlns="urn:schemas-microsoft-com:windows:storage:mapping:CS">
         <EntityContainerMapping StorageEntityContainer="LapTrinhWeb_QuanLiBanXeMayModelsStoreContainer" CdmEntityContainer="QuanLyXeDienEntities">
           <EntitySetMapping Name="AnhXe">
             <EntityTypeMapping TypeName="LapTrinhWeb_QuanLiBanXeMay.Models.AnhXe">
@@ -2487,9 +2487,9 @@ warning 6002: The table/view 'QuanLyXeDien.dbo.v_TonKhoKhaDung' does not have a 
   </edmx:Runtime>
   <edmx:Designer>
     <edmx:Connection>
-      <DesignerInfoPropertySet xmlns="http://schemas.microsoft.com/ado/2008/10/edmx">
-        <DesignerProperty Name="MetadataArtifactProcessing" Value="EmbedInOutputAssembly" />
-      </DesignerInfoPropertySet>
+      <edmx:DesignerInfoPropertySet>
+        <edmx:DesignerProperty Name="MetadataArtifactProcessing" Value="EmbedInOutputAssembly" />
+      </edmx:DesignerInfoPropertySet>
     </edmx:Connection>
     <edmx:Options>
       <edmx:DesignerInfoPropertySet>

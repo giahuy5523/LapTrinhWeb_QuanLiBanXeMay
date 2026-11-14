@@ -120,6 +120,10 @@
     <Compile Include="App_Start\BundleConfig.cs" />
     <Compile Include="App_Start\FilterConfig.cs" />
     <Compile Include="App_Start\RouteConfig.cs" />
+    <Compile Include="Controllers\Auth\AccountController.cs" />
+    <Compile Include="Controllers\AdminController.cs" />
+    <Compile Include="Controllers\AdminXeController.cs" />
+    <Compile Include="Filters\SessionRoleAttribute.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
@@ -174,9 +178,17 @@
     <Content Include="Views\_ViewStart.cshtml" />
     <Content Include="Views\Shared\Error.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
+    <Content Include="Views\Shared\_LayoutAdmin.cshtml" />
     <Content Include="Views\Home\About.cshtml" />
     <Content Include="Views\Home\Contact.cshtml" />
     <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Views\AdminXe\Index.cshtml" />
+    <Content Include="Views\AdminXe\Form.cshtml" />
+    <Content Include="Views\AdminXe\Delete.cshtml" />
+    <Content Include="Views\AdminXe\_ViewStart.cshtml" />
+    <Content Include="Views\Account\Login.cshtml" />
+    <Content Include="Views\Account\Register.cshtml" />
+    <Content Include="Views\Admin\Index.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
@@ -256,6 +268,9 @@
     </Reference>
     <Reference Include="System.Transactions" />
     <Compile Include="Models\GiaHuyViewModels.cs" />
+    <Compile Include="Models\AuthViewModels.cs" />
+    <Compile Include="Models\AdminVehicleViewModels.cs" />
+    <Compile Include="Models\PasswordHasher.cs" />
     <Compile Include="Models\QuanLyXeDien.Context.cs" />
     <EmbeddedResource Include="Models\QuanLyXeDien.csdl" />
     <EmbeddedResource Include="Models\QuanLyXeDien.ssdl" />
@@ -270,10 +285,12 @@
     <Content Include="Views\Shared\_MenuBai1.cshtml" />
     <Content Include="Views\Shared\_GioHangBai1.cshtml" />
     <Content Include="Views\Bai1\Index.cshtml" />
+    <Content Include="Views\Bai1\Search.cshtml" />
     <Content Include="Views\Bai1\GioHang.cshtml" />
     <Content Include="Views\Bai1\DatHang.cshtml" />
     <Content Include="Views\Bai1\DonHang.cshtml" />
     <Content Include="Views\Bai1\ChiTiet.cshtml" />
+    <Content Include="Views\Bai1\ChiTietXe.cshtml" />
     <Content Include="Views\Bai1\DoanhThu.cshtml" />
   </ItemGroup>
   <ItemGroup>
