@@ -1,0 +1,6 @@
+﻿@model System.Collections.Generic.List<LapTrinhWeb_QuanLiBanXeMay.Models.LoaiXe>
+@{ var asset = Url.Content("~/Content/Reference/"); }
+@for (int i = 0; i < Model.Count; i++)
+{
+    <a class="category-card" href="@Url.Action("Index", "Xe", new { loaiXeId = Model[i].MaLoaiXe })"><img src="@(asset)season_coll_@((i % 4) + 1)_img.png" width="225" height="133" alt="@Model[i].TenLoaiXe" loading="lazy" /><h2>@Model[i].TenLoaiXe.ToUpperInvariant()</h2><span>Khám phá sản phẩm</span><b aria-hidden="true">→</b></a>
+}

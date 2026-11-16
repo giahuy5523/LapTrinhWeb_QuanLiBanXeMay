@@ -125,11 +125,13 @@
     <Compile Include="Controllers\AdminXeController.cs" />
     <Compile Include="Controllers\LoaiXeController.cs" />
     <Compile Include="Controllers\KhuyenMaiController.cs" />
+    <Compile Include="Controllers\XeController.cs" />
     <Compile Include="Filters\SessionRoleAttribute.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
+    <Compile Include="Models\VehicleListModels.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -199,10 +201,12 @@
     <Content Include="Views\KhuyenMai\Index.cshtml" />
     <Content Include="Views\KhuyenMai\Form.cshtml" />
     <Content Include="Views\KhuyenMai\Delete.cshtml" />
+    <Content Include="Views\Xe\Index.cshtml" />
+    <Content Include="Views\Xe\_MenuLoaiXe.cshtml" />
+    <Content Include="Views\Xe\_DanhMucTrangChu.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
-    <Folder Include="Models\" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\bootstrap.rtl.min.css.map" />

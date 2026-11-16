@@ -7,7 +7,7 @@
 <div class="slider-dots"><button type="button" class="active" aria-label="Xem banner 1" aria-pressed="true"></button><button type="button" aria-label="Xem banner 2" aria-pressed="false"></button></div>
 </section>
 <section class="home-section store-container categories-section" id="danh-muc"><h1 class="section-title centered">DANH MỤC SẢN PHẨM</h1><div class="category-scroller"><div class="category-grid">
-@for (int i=0;i<categories.Length;i++) {<a class="category-card" href="#san-pham"><img src="@(asset)season_coll_@(i+1)_img.png" width="225" height="133" alt="@categories[i]" loading="lazy" /><h2>@categories[i]</h2><span>Khám phá sản phẩm</span><b aria-hidden="true">→</b></a>}
+    @Html.Action("DanhMucTrangChu", "Xe")
 </div><button type="button" class="category-next" aria-label="Danh mục tiếp theo">›</button></div></section>
 <section class="home-section store-container" id="san-pham"><div class="section-heading"><h2 class="section-title">KHUYẾN MÃI SẬP SÀN <img src="@(asset)flashsale-hot.png" width="33" height="15" alt="Hot" /></h2>@if(ViewBag.SaleEnd != null){<div class="sale-countdown" data-sale-end="@ViewBag.SaleEnd"><span>Kết thúc sau</span><div><b data-unit="days">00</b><i>:</i><b data-unit="hours">00</b><i>:</i><b data-unit="minutes">00</b><i>:</i><b data-unit="seconds">00</b></div><small>Ngày · Giờ · Phút · Giây</small></div>}</div>
 <div class="product-grid">@foreach(var p in Model) {
@@ -18,12 +18,12 @@ var discount=p.GiaNiemYet>0?(int)Math.Round((p.GiaNiemYet-p.GiaBan)*100/p.GiaNie
         <span class="product-brand">VINFAST</span>
         <h3><a href="@Url.Action("ChiTietXe","Bai1",new{id=p.MaXe})">@p.TenXe.ToUpperInvariant()</a></h3>
         <div class="product-price"><strong>@p.GiaBan.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))₫</strong><div class="compare-row">@if(p.GiaBan<p.GiaNiemYet){<del>@p.GiaNiemYet.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))₫</del>}@if(discount>0){<span class="discount-label">-@discount%</span>}</div></div>
-        <div class="color-thumbnails" aria-label="Chọn màu tại giỏ hàng">@foreach(var color in p.Colors.Take(3)){<a href="@Url.Action("GioHang","Bai1",new{maXe=p.MaXe,maBienThe=color.MaBienThe})" title="@color.TenMau"><img src="@(asset)@color.Image" width="30" height="30" alt="@color.TenMau" loading="lazy" /></a>}</div>
+        <div class="color-thumbnails" aria-label="Chọn màu tại giỏ hàng">@foreach(var color in p.Colors.Take(3)){<a href="@Url.Action("ChiTietXe","Bai1",new{id=p.MaXe})" title="@color.TenMau"><img src="@(asset)@color.Image" width="30" height="30" alt="@color.TenMau" loading="lazy" /></a>}</div>
         <div class="product-promotion"><b>KHUYẾN MÃI - ƯU ĐÃI</b><p>Chọn màu và số lượng theo tồn kho chi nhánh.<br />Giá bán được xác nhận khi đặt hàng.</p></div>
         <div class="stock-label">@(p.KhaDung>0?"Đang mở bán":"Tạm hết hàng")<span>@p.KhaDung xe khả dụng</span></div><div class="stock-line" aria-hidden="true"><span></span></div>
     </div>
 </article>
-}</div><div class="section-more"><a class="outline-button" href="@Url.Action("GioHang","Bai1")">XEM TẤT CẢ <span>→</span></a></div></section>
+}</div><div class="section-more"><a class="outline-button" href="@Url.Action("Index","Xe")">XEM TẤT CẢ <span>→</span></a></div></section>
 <section class="home-section store-container secondary-heading"><h2 class="section-title centered">DANH MỤC SẢN PHẨM</h2></section>
 <section class="home-section store-container" id="tin-tuc"><div class="section-heading"><h2 class="section-title">TIN TỨC</h2><a class="outline-button" href="https://vinfastgiaiphapviet.vn/tin-tuc" target="_blank" rel="noopener">XEM TẤT CẢ →</a></div><div class="news-grid">
 @{ var news=new[] {new[]{"news-1.jpg","VinFast ra mắt 3 mẫu xe máy điện 2 pin, có thể tháo rời, chạy tới 262km/sạc","10/09/2025","vinfast-ra-mat-3-mau-xe-may-dien-2-pin-co-the-thao-roi-chay-toi-262km-sac"},new[]{"news-2.png","VINFAST BẢO HÀNH CHÍNH HÃNG 6 NĂM CHO XE - 8 NĂM CHO PIN XE MÁY ĐIỆN","15/08/2025","vinfast-bao-hanh-chinh-hang-6-nam-cho-xe-8-nam-cho-pin-xe-may-dien"},new[]{"news-3.jpg","VinFast ra mắt xe máy điện Evo Grand với 2 pin, đi được tới 262 km/lần sạc","24/07/2025","vinfast-ra-mat-xe-may-dien-evo-grand-voi-2-pin-co-the-thao-roi-di-duoc-toi-262-km-lan-sac"},new[]{"news-4.png","Thông Báo Hoàn Điểm Vpoint Cho Khách Hàng","16/06/2025","thong-bao-hoan-diem-vpoint-cho-khach-hang"}}; }
