@@ -1,0 +1,8 @@
+﻿@model System.Collections.Generic.List<LapTrinhWeb_QuanLiBanXeMay.Models.LoaiXe>
+<div class="nav-submenu">
+    <a href="@Url.Action("Index", "Xe")">Tất cả sản phẩm</a>
+    @foreach (var l in Model)
+    {
+        <a href="@Url.Action("Index", "Xe", new { loaiXeId = l.MaLoaiXe })">@l.TenLoaiXe</a>
+    }
+</div>
