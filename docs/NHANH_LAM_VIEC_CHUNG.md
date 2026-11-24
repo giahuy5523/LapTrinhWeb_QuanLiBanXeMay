@@ -1,10 +1,7 @@
 # Nhánh làm việc chung
 
-Từ 06/11/2026, nhóm dùng duy nhất `master`; nhánh `main` tạm được hợp nhất rồi xóa. Pull và push vào `origin/master`.
+`master` là nhánh tích hợp chung. Bản hợp nhất chức năng Gia Huy, Đăng và Đạt đang được chuẩn bị trên `gia-huy`. Khi clone để chạy bản tích hợp, dùng [hướng dẫn bàn giao](GIA_HUY_BAN_GIAO.md) sau khi các thay đổi tương ứng đã có trên remote.
 
-Lịch sử giữ commit Gia Huy 285a791 và commit thành viên 4610d3b. Source thành viên dùng EF6 Code First/VinFastShop chưa tương thích yêu cầu EF5 Database First/QuanLyXeDien, được giữ nguyên tại `team-source/master-4610d3b` ngoài web root. Ảnh thành viên vẫn ở Content/Img. Đây là hợp nhất lịch sử và bảo toàn source, chưa phải tích hợp chức năng catalog/loại/khuyến mãi vào DB chung.
+Lịch sử giữ commit Gia Huy `285a791` và commit hợp nhất `4610d3b`. Bản EF6 Code First trong `team-source/master-4610d3b` là source đối chiếu lịch sử nằm ngoài web project. Bản đang chạy dùng MVC 5.2.9, EF5 Database First và .NET Framework 4.8. Tài khoản, danh sách xe và quản trị danh mục đã được ghép vào web project hiện tại.
 
-Bản chạy giữ Bai1/_LayoutBai1, MVC 5.2.9, EF5 Database First, .NET 4.8. Không đăng ký initializer của module Code First, không sửa/khởi tạo lại database. File ConnectionStrings.config riêng vẫn không commit.
-
-Kiểm tra sau hợp nhất: build Release/Razor PASS, 33 integration PASS; dữ liệu thử rollback (identity có thể tăng).
-14 kiểm tra HTTP PASS sau hợp nhất.
+Giữ `ConnectionStrings.config`, ảnh upload, backup và dữ liệu QA ở máy hoặc môi trường triển khai tương ứng. Xem [hướng dẫn SQL](HUONG_DAN_SQL.md) để chọn đúng catalog và tách quyền khởi tạo khỏi quyền runtime.

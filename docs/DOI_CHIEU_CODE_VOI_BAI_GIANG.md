@@ -1,4 +1,4 @@
-﻿# Đối chiếu source với bài giảng đã gửi
+# Đối chiếu source với bài giảng đã gửi
 
 ## Cập nhật triển khai ngày 06/11/2026
 
@@ -63,7 +63,7 @@ Hai PDF PHP không được dùng để thay công nghệ ASP.NET MVC 5.2.9, EF 
 ### 3.1 Giỏ hàng lưu SQL, còn mẫu của cô lưu Session
 
 - Bài Tuần 10 tr.3–5 tạo `CartItem`, một lớp `GioHang` có `List<CartItem>`, và dùng `Session["gh"]` để lưu/xem giỏ.
-- Source hiện tại đọc/ghi bảng `GioHang` và `ChiTietGioHang`: [Bai1Controller.cs](/C:/Users/Lenovo/Documents/GitHub/DeTai_LapTrinhWeb/LapTrinhWeb_QuanLiBanXeMay/Controllers/Bai1Controller.cs:54), các action `Them`, `Sua`, `Xoa` và helper `Mutate`.
+- Source hiện tại đọc/ghi bảng `GioHang` và `ChiTietGioHang`: [Bai1Controller.cs](../LapTrinhWeb_QuanLiBanXeMay/Controllers/Bai1Controller.cs#L274), các action `Them`, `Sua`, `Xoa` và helper `Mutate`.
 - Session hiện chỉ giữ mã tài khoản và thông tin kiểm tra phiên xác nhận, không chứa danh sách giỏ như mẫu.
 - Mẫu thêm giỏ không kiểm tra đăng nhập ngay trong action thêm; phần xác nhận đặt hàng dùng thông tin khách đăng nhập. Source hiện yêu cầu tài khoản khách hợp lệ ngay khi mở giỏ. Vì module tài khoản của Đạt chưa ghép, giỏ thật sẽ trả 401 khi chưa có phiên.
 
@@ -77,9 +77,9 @@ Project đang dùng **EF 5 DbContext**, nên giỏ dùng `DbSet.Add/Remove` và 
 
 ### 3.3 Ghi đơn qua stored procedure khác ví dụ CRUD trực tiếp
 
-Các action tại [Bai1Controller.cs](/C:/Users/Lenovo/Documents/GitHub/DeTai_LapTrinhWeb/LapTrinhWeb_QuanLiBanXeMay/Controllers/Bai1Controller.cs:182) gọi `usp_DatHang`, `usp_DoiTrangThaiDon`, `usp_ThanhToanMoPhong`, `usp_GhiXeBanGiao` bằng API SQL của EF và tham số SQL. Tuần 8 minh họa thao tác entity rồi lưu; Tuần 10–11 mô tả lưu đơn nhưng chưa thấy hướng dẫn các thủ tục này.
+Các action tại [Bai1Controller.cs](../LapTrinhWeb_QuanLiBanXeMay/Controllers/Bai1Controller.cs#L406) gọi `usp_DatHang`, `usp_DoiTrangThaiDon`, `usp_ThanhToanMoPhong`, `usp_GhiXeBanGiao` bằng API SQL của EF và tham số SQL. Tuần 8 minh họa thao tác entity rồi lưu; Tuần 10–11 mô tả lưu đơn nhưng chưa thấy hướng dẫn các thủ tục này.
 
-Tuy nhiên file SQL nhóm đã chốt có role `WebQuanLyXeDien` **cấm ghi trực tiếp** tồn kho, đơn, chi tiết đơn, thanh toán, lịch sử và xe bàn giao; các thủ tục chịu trách nhiệm nghiệp vụ. Không đổi sang thêm/xóa entity trực tiếp cho các bảng này chỉ để làm code giống bài mẫu. Chưa sửa database, quyền hoặc thủ tục.
+Bản SQL chính thức dùng stored procedure để ghi tồn kho, đơn, chi tiết đơn, thanh toán, lịch sử và xe bàn giao. Role runtime `WebQuanLyXeDien` là đề xuất cấp quyền riêng, được mô tả trong [hướng dẫn SQL](HUONG_DAN_SQL.md).
 
 ## 4. Danh sách kỹ thuật chưa tìm thấy hướng dẫn tương ứng trong 9 file
 

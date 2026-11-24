@@ -1,0 +1,17 @@
+@model LapTrinhWeb_QuanLiBanXeMay.Models.LoginViewModel
+@{
+    ViewBag.Title = "Đăng nhập";
+}
+<section class="panel mx-auto" style="max-width: 520px">
+<h2>Đăng nhập</h2>
+@if (TempData["AccountMessage"] != null) { <div class="alert alert-info" role="status">@TempData["AccountMessage"]</div> }
+@using (Html.BeginRouteForm("AuthAccount", new { action = "Login" }, FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+    <div class="mb-3">@Html.LabelFor(m => m.Email, new { @class = "form-label" }) @Html.TextBoxFor(m => m.Email, new { type = "email", @class = "form-control", autocomplete = "username" }) @Html.ValidationMessageFor(m => m.Email)</div>
+    <div class="mb-3">@Html.LabelFor(m => m.MatKhau, new { @class = "form-label" }) @Html.PasswordFor(m => m.MatKhau, new { @class = "form-control", autocomplete = "current-password" }) @Html.ValidationMessageFor(m => m.MatKhau)</div>
+    <button class="btn btn-primary" type="submit">Đăng nhập</button>
+}
+</section>
+<p class="text-center mt-3"><a href="@Url.RouteUrl("AuthAccount", new { action = "Register" })">Tạo tài khoản</a></p>

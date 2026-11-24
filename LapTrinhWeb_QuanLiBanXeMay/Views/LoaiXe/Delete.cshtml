@@ -1,0 +1,31 @@
+@model LapTrinhWeb_QuanLiBanXeMay.Models.AdminDeleteDependencyViewModel
+@{
+    ViewBag.Title = "Xóa loại xe";
+}
+<div class="card border-0 shadow-sm" style="max-width:680px">
+    <div class="card-body p-4">
+        <h2 class="h3">Xóa loại xe</h2>
+        <p>Bạn đang chọn loại xe <strong>@Model.Ten</strong>.</p>
+        @if (Model.HasDependencies)
+        {
+            <div class="alert alert-warning">@Model.DependencyMessage</div>
+            using (Html.BeginForm("Delete", "LoaiXe", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("id", Model.Id)
+                <button class="btn btn-warning" type="submit">Ngừng hoạt động loại xe</button>
+            }
+        }
+        else
+        {
+            <p>Loại xe chưa được sử dụng. Bạn có thể xóa loại xe này.</p>
+            using (Html.BeginForm("Delete", "LoaiXe", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.Hidden("id", Model.Id)
+                <button class="btn btn-danger" type="submit">Xác nhận xóa</button>
+            }
+        }
+        <a class="btn btn-outline-secondary mt-3" href="@Url.Action("Index")">Quay lại</a>
+    </div>
+</div>

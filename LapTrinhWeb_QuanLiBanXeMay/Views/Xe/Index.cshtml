@@ -1,0 +1,166 @@
+﻿@model LapTrinhWeb_QuanLiBanXeMay.Models.VehicleListPage
+@{
+    Layout = "~/Views/Shared/_LayoutBai1.cshtml";
+    ViewBag.Title = Model.TieuDe;
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+
+    string[] nhanGia = {
+        "Dưới 10.000.000₫", "10.000.000₫ - 20.000.000₫", "20.000.000₫ - 30.000.000₫",
+        "30.000.000₫ - 40.000.000₫", "40.000.000₫ - 50.000.000₫", "Trên 50.000.000₫" };
+
+    Func<string, string> imageUrl = path => string.IsNullOrWhiteSpace(path)
+        ? Url.Content("~/Content/Reference/logo.png")
+        : Url.Content(path.StartsWith("~/") ? path : "~/" + path.TrimStart('/'));
+
+    // giữ nguyên các tham số lọc khi sang trang khác
+    var qs = string.Join("&", Request.QueryString.AllKeys
+        .Where(k => k != null && k != "trang")
+        .SelectMany(k => Request.QueryString.GetValues(k).Select(v => k + "=" + HttpUtility.UrlEncode(v))));
+    Func<int, string> linkTrang = p =>
+        Url.Action("Index", "Xe") + "?" + (qs == "" ? "" : qs + "&") + "trang=" + p;
+}
+
+<style>
+    /* Hover: ảnh thứ 2 chồng lên ảnh thứ 1 */
+    .xe-pic {
+        position: relative;
+        display: block;
+    }
+
+        .xe-pic .xe-img-hover {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            opacity: 0;
+            transition: opacity .3s ease;
+        }
+
+        .xe-pic:hover .xe-img-hover {
+            opacity: 1;
+        }
+</style>
+
+<div class="container py-4">
+    <h1 class="h2 mb-4">@Model.TieuDe</h1>
+
+    <form method="get" action="@Url.Action("Index", "Xe")">
+        <div class="row g-4">
+
+            <!-- Cột bộ lọc -->
+            <div class="col-lg-3">
+                <div class="card mb-3">
+                    <div class="card-header fw-bold">LOẠI XE</div>
+                    <div class="card-body">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="loaiXeId" value="" id="loai-0" @(Model.MaLoaiXe == null ? "checked" : "")>
+                            <label class="form-check-label" for="loai-0">Tất cả</label>
+                        </div>
+                        @foreach (var l in Model.LoaiXes)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="loaiXeId" value="@l.MaLoaiXe" id="loai-@l.MaLoaiXe" @(Model.MaLoaiXe == l.MaLoaiXe ? "checked" : "")>
+                                <label class="form-check-label" for="loai-@l.MaLoaiXe">@l.TenLoaiXe</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header fw-bold">MỨC GIÁ</div>
+                    <div class="card-body">
+                        @for (int i = 0; i < nhanGia.Length; i++)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="mucGia" value="@i" id="gia-@i" @(Model.MucGia.Contains(i) ? "checked" : "")>
+                                <label class="form-check-label" for="gia-@i">@nhanGia[i]</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">Lọc</button>
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Index", "Xe")">Xoá bộ lọc</a>
+                </div>
+            </div>
+
+            <!-- Cột sản phẩm -->
+            <div class="col-lg-9">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-secondary">@Model.TongSo sản phẩm</span>
+                    <div class="d-flex align-items-center">
+                        <label for="sapXep" class="me-2">Sắp xếp:</label>
+                        <select id="sapXep" name="sapXep" class="form-select w-auto" onchange="this.form.submit()">
+                            <option value="" @(string.IsNullOrEmpty(Model.SapXep) ? "selected" : "")>Mặc định</option>
+                            <option value="ten_az" @(Model.SapXep == "ten_az" ? "selected" : "")>Tên A → Z</option>
+                            <option value="ten_za" @(Model.SapXep == "ten_za" ? "selected" : "")>Tên Z → A</option>
+                            <option value="gia_tang" @(Model.SapXep == "gia_tang" ? "selected" : "")>Giá tăng dần</option>
+                            <option value="gia_giam" @(Model.SapXep == "gia_giam" ? "selected" : "")>Giá giảm dần</option>
+                            <option value="moi" @(Model.SapXep == "moi" ? "selected" : "")>Hàng mới</option>
+                        </select>
+                    </div>
+                </div>
+
+                @if (!Model.Xes.Any())
+                {
+                    <div class="alert alert-warning text-center">Không có sản phẩm phù hợp</div>
+                }
+
+                <div class="product-grid">
+                    @foreach (var x in Model.Xes)
+                    {
+                        var link = Url.Action("ChiTietXe", "Bai1", new { id = x.MaXe });
+                        var discount = x.GiaNiemYet > 0 ? (int)Math.Round((x.GiaNiemYet - x.GiaBan) * 100 / x.GiaNiemYet) : 0;
+                        <article class="product-card">
+                            <a class="product-picture xe-pic" href="@link">
+                                <img src="@imageUrl(x.Anh)" width="480" height="480" alt="@x.TenXe" loading="lazy" />
+                                @if (!string.IsNullOrWhiteSpace(x.AnhHover))
+                                {
+                                    <img class="xe-img-hover" src="@imageUrl(x.AnhHover)" width="480" height="480" alt="" loading="lazy" />
+                                }
+                                <span class="product-option">Chi tiết →</span>
+                            </a>
+                            <div class="product-info">
+                                <span class="product-brand">VINFAST</span>
+                                <h3><a href="@link">@x.TenXe.ToUpperInvariant()</a></h3>
+                                <div class="product-price">
+                                    <strong>@x.GiaBan.ToString("N0", culture)₫</strong>
+                                    <div class="compare-row">
+                                        @if (x.GiaBan < x.GiaNiemYet)
+                                        {<del>@x.GiaNiemYet.ToString("N0", culture)₫</del>}
+                                        @if (discount > 0)
+                                        {<span class="discount-label">-@discount%</span>}
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                <!-- Phân trang -->
+                @if (Model.TongTrang > 1)
+                {
+                    <nav class="mt-4" aria-label="Phân trang">
+                        <ul class="pagination justify-content-end">
+                            <li class="page-item @(Model.Trang == 1 ? "disabled" : "")">
+                                <a class="page-link" href="@linkTrang(Model.Trang - 1)">&laquo;</a>
+                            </li>
+                            @for (int p = 1; p <= Model.TongTrang; p++)
+                            {
+                                <li class="page-item @(p == Model.Trang ? "active" : "")">
+                                    <a class="page-link" href="@linkTrang(p)">@p</a>
+                                </li>
+                            }
+                            <li class="page-item @(Model.Trang == Model.TongTrang ? "disabled" : "")">
+                                <a class="page-link" href="@linkTrang(Model.Trang + 1)">&raquo;</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            </div>
+        </div>
+    </form>
+</div>
