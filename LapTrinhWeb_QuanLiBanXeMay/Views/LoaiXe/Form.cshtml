@@ -1,0 +1,27 @@
+@model LapTrinhWeb_QuanLiBanXeMay.Models.AdminVehicleCategoryForm
+@{
+    bool editing = Model.MaLoaiXe.HasValue;
+    string action = editing ? "Edit" : "Create";
+    ViewBag.Title = editing ? "Sửa loại xe" : "Thêm loại xe";
+}
+<div class="card border-0 shadow-sm" style="max-width:680px">
+    <div class="card-body p-4">
+        <h2 class="h3 mb-4">@ViewBag.Title</h2>
+        @using (Html.BeginForm(action, "LoaiXe", new { id = Model.MaLoaiXe }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true, "Vui lòng kiểm tra lại thông tin.", new { @class = "alert alert-danger" })
+            <div class="mb-3">
+                @Html.LabelFor(m => m.TenLoaiXe, new { @class = "form-label" })
+                @Html.TextBoxFor(m => m.TenLoaiXe, new { @class = "form-control", maxlength = "100" })
+                @Html.ValidationMessageFor(m => m.TenLoaiXe, "", new { @class = "text-danger" })
+            </div>
+            <div class="form-check mb-4">
+                @Html.CheckBoxFor(m => m.HoatDong, new { @class = "form-check-input" })
+                @Html.LabelFor(m => m.HoatDong, new { @class = "form-check-label" })
+            </div>
+            <button class="btn btn-primary" type="submit">@(editing ? "Lưu thay đổi" : "Tạo loại xe")</button>
+            <a class="btn btn-outline-secondary" href="@Url.Action("Index")">Hủy</a>
+        }
+    </div>
+</div>

@@ -1,6 +1,30 @@
 (function () {
     'use strict';
     var button = document.querySelector('.menu-toggle'), menu = document.getElementById('main-menu');
+    var mainVehicleImage = document.getElementById('vehicle-main-image');
+    var colorChoices = document.querySelectorAll('input[data-vehicle-color]');
+    function updateVehicleImage(imageUrl, colorName) {
+        if (!mainVehicleImage || !imageUrl) return;
+        mainVehicleImage.src = imageUrl;
+        mainVehicleImage.alt = mainVehicleImage.getAttribute('data-vehicle-name') + (colorName ? ' - ' + colorName : '');
+    }
+    colorChoices.forEach(function (choice) {
+        choice.addEventListener('change', function () {
+            if (choice.checked) updateVehicleImage(choice.getAttribute('data-image-url'), choice.getAttribute('data-color-name'));
+        });
+    });
+    var selectedColor = Array.prototype.find.call(colorChoices, function (choice) { return choice.checked; });
+    if (selectedColor) updateVehicleImage(selectedColor.getAttribute('data-image-url'), selectedColor.getAttribute('data-color-name'));
+    document.querySelectorAll('.vehicle-gallery-thumb').forEach(function (thumbnail) {
+        thumbnail.addEventListener('click', function () {
+            var variantId = thumbnail.getAttribute('data-ma-bien-the');
+
+            var matchingChoice = Array.prototype.find.call(colorChoices, function (choice) {
+                return choice.value === variantId;
+            });
+            if (matchingChoice) { matchingChoice.checked = true; matchingChoice.dispatchEvent(new Event('change', { bubbles: true })); }
+        });
+    });
     if (button && menu) {
         button.addEventListener('click', function () { var open = button.getAttribute('aria-expanded') !== 'true'; button.setAttribute('aria-expanded', String(open)); menu.classList.toggle('open', open); });
         menu.addEventListener('click', function (event) { if (event.target.closest('a') && window.matchMedia('(max-width: 991px)').matches) { menu.classList.remove('open'); button.setAttribute('aria-expanded', 'false'); } });

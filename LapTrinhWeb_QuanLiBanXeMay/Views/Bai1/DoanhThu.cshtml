@@ -1,8 +1,83 @@
 @model LapTrinhWeb_QuanLiBanXeMay.Models.RevenuePage
-@{Layout="~/Views/Shared/_LayoutBai1.cshtml";ViewBag.Title="Thống kê doanh thu";}
-<h1>Thống kê doanh thu</h1><section class="panel">@Html.ValidationSummary(false)
-@using(Html.BeginForm("DoanhThu","Bai1",FormMethod.Get)){<div class="actions"><div><label for="from">Từ ngày</label><input id="from" class="form-control" type="date" name="tuNgay" value="@Model.TuNgay.ToString("yyyy-MM-dd")" required /></div><div><label for="to">Đến ngày</label><input id="to" class="form-control" type="date" name="denNgay" value="@Model.DenNgay.ToString("yyyy-MM-dd")" required /></div><div><label for="branch">Chi nhánh</label><select id="branch" class="form-select" name="maChiNhanh">@if(ViewBag.GiaHuyRole=="QuanTriVien"){<option value="">Tất cả chi nhánh</option>}@foreach(var b in Model.Branches){<option value="@b.MaChiNhanh" selected="@(b.MaChiNhanh==Model.MaChiNhanh)">@b.TenChiNhanh</option>}</select></div><button class="btn btn-primary">Xem thống kê</button></div>}
-<p class="mt-3">Chỉ tính đơn hoàn tất, thanh toán thành công. Ngày thống kê theo giờ Việt Nam (UTC+7), gồm cả ngày đầu và cuối.</p></section>
-<section class="panel"><div class="row"><div class="col-md-3"><small>Số đơn</small><p class="fs-4">@Model.Rows.Sum(x=>x.SoDon??0)</p></div><div class="col-md-3"><small>Doanh thu xe</small><p class="fs-4">@Model.Rows.Sum(x=>x.DoanhThuXe??0).ToString("N0") đ</p></div><div class="col-md-3"><small>Phí giao hàng</small><p class="fs-4">@Model.Rows.Sum(x=>x.PhiGiaoHang??0).ToString("N0") đ</p></div><div class="col-md-3"><small>Tổng thu</small><p class="fs-4">@Model.Rows.Sum(x=>x.TongThu??0).ToString("N0") đ</p></div></div></section>
-<section class="panel"><h2>Chi tiết theo ngày và chi nhánh</h2>@if(!Model.Rows.Any()){<p>Không có doanh thu trong khoảng đã chọn.</p>}else{<div class="table-responsive"><table class="table"><thead><tr><th>Ngày</th><th>Chi nhánh</th><th>Số đơn</th><th class="money">Doanh thu xe</th><th class="money">Phí giao</th><th class="money">Tổng thu</th></tr></thead><tbody>@foreach(var r in Model.Rows){var b=Model.Branches.FirstOrDefault(x=>x.MaChiNhanh==r.MaChiNhanh);<tr><td>@(r.NgayVietNam.HasValue?r.NgayVietNam.Value.ToString("dd/MM/yyyy"):"")</td><td>@(b==null?r.MaChiNhanh.ToString():b.TenChiNhanh)</td><td>@r.SoDon</td><td class="money">@((r.DoanhThuXe??0).ToString("N0")) đ</td><td class="money">@((r.PhiGiaoHang??0).ToString("N0")) đ</td><td class="money">@((r.TongThu??0).ToString("N0")) đ</td></tr>}</tbody></table></div>}</section>
-
+@{
+    Layout = "~/Views/Shared/_LayoutBai1.cshtml";
+    ViewBag.Title = "Thống kê doanh thu";
+    var period = Model.TheoThang ? "Tháng" : "Ngày";
+    var dateFormat = Model.TheoThang ? "MM/yyyy" : "dd/MM/yyyy";
+}
+<h1>Thống kê doanh thu</h1>
+<section class="panel">
+    @Html.ValidationSummary(false)
+    @using (Html.BeginForm("DoanhThu", "Bai1", FormMethod.Get))
+    {
+        <div class="actions">
+            <div>
+                <label for="from">Từ ngày</label>
+                <input id="from" class="form-control" type="date" name="tuNgay" value="@Model.TuNgay.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div>
+                <label for="to">Đến ngày</label>
+                <input id="to" class="form-control" type="date" name="denNgay" value="@Model.DenNgay.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div>
+                <label for="branch">Chi nhánh</label>
+                <select id="branch" class="form-select" name="maChiNhanh">
+                    @if (ViewBag.GiaHuyRole == "QuanTriVien")
+                    {
+                        <option value="">Tất cả chi nhánh</option>
+                    }
+                    @foreach (var b in Model.Branches)
+                    {
+                        <option value="@b.MaChiNhanh" selected="@(b.MaChiNhanh == Model.MaChiNhanh)">@b.TenChiNhanh</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="period">Gom theo</label>
+                <select id="period" class="form-select" name="theoThang">
+                    <option value="false" selected="@(!Model.TheoThang)">Ngày</option>
+                    <option value="true" selected="@Model.TheoThang">Tháng</option>
+                </select>
+            </div>
+            <button class="btn btn-primary">Xem thống kê</button>
+        </div>
+    }
+    <p class="mt-3">Chỉ tính đơn hoàn tất và thanh toán thành công trong khoảng ngày đã chọn, gồm cả ngày đầu và cuối theo giờ Việt Nam (UTC+7).</p>
+</section>
+<section class="panel">
+    <div class="row">
+        <div class="col-md-3"><small>Số đơn</small><p class="fs-4">@Model.Rows.Sum(x => x.SoDon)</p></div>
+        <div class="col-md-3"><small>Doanh thu xe</small><p class="fs-4">@Model.Rows.Sum(x => x.DoanhThuXe).ToString("N0") đ</p></div>
+        <div class="col-md-3"><small>Phí giao hàng</small><p class="fs-4">@Model.Rows.Sum(x => x.PhiGiaoHang).ToString("N0") đ</p></div>
+        <div class="col-md-3"><small>Tổng thu</small><p class="fs-4">@Model.Rows.Sum(x => x.TongThu).ToString("N0") đ</p></div>
+    </div>
+</section>
+<section class="panel">
+    <h2>Chi tiết theo @period.ToLowerInvariant() và chi nhánh</h2>
+    @if (!Model.Rows.Any())
+    {
+        <p>Không có doanh thu trong khoảng đã chọn.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>@period</th><th>Chi nhánh</th><th>Số đơn</th><th class="money">Doanh thu xe</th><th class="money">Phí giao</th><th class="money">Tổng thu</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        var b = Model.Branches.FirstOrDefault(x => x.MaChiNhanh == r.MaChiNhanh);
+                        <tr>
+                            <td>@r.Ky.ToString(dateFormat)</td>
+                            <td>@(b == null ? r.MaChiNhanh.ToString() : b.TenChiNhanh)</td>
+                            <td>@r.SoDon</td>
+                            <td class="money">@r.DoanhThuXe.ToString("N0") đ</td>
+                            <td class="money">@r.PhiGiaoHang.ToString("N0") đ</td>
+                            <td class="money">@r.TongThu.ToString("N0") đ</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

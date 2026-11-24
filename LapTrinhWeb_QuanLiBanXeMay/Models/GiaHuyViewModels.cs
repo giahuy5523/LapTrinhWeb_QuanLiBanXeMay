@@ -12,14 +12,58 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public decimal GiaNiemYet { get; set; }
         public decimal GiaBan { get; set; }
         public string Image { get; set; }
+        public string Slug { get; set; }
+        public string ThuongHieu { get; set; }
+        public int MaLoaiXe { get; set; }
+        public bool NoiBat { get; set; }
+        public string TenKhuyenMai { get; set; }
+        public DateTime? KetThucKhuyenMai { get; set; }
         public List<HomeColor> Colors { get; set; }
         public int KhaDung { get; set; }
+    }
+    public class VehicleSearchPage
+    {
+        public string Keyword { get; set; }
+        public List<HomeProduct> Results { get; set; }
     }
     public class HomeColor
     {
         public int MaBienThe { get; set; }
         public string TenMau { get; set; }
         public string Image { get; set; }
+    }
+    public class VehicleDetailPage
+    {
+        public int MaXe { get; set; }
+        public string Slug { get; set; }
+        public string TenXe { get; set; }
+        public string ThuongHieu { get; set; }
+        public decimal GiaNiemYet { get; set; }
+        public decimal GiaBan { get; set; }
+        public string MoTa { get; set; }
+        public string ThongSo { get; set; }
+        public string AnhChinh { get; set; }
+        public string TenKhuyenMai { get; set; }
+        public DateTime? KetThucKhuyenMai { get; set; }
+        public int? MaBienTheDaChon { get; set; }
+        public List<VehicleColorOption> MauSac { get; set; }
+        public List<RelatedVehicle> XeLienQuan { get; set; }
+    }
+    public class VehicleColorOption
+    {
+        public int MaBienThe { get; set; }
+        public string TenMau { get; set; }
+        public string MaHex { get; set; }
+        public string HinhAnh { get; set; }
+    }
+    public class RelatedVehicle
+    {
+        public int MaXe { get; set; }
+        public string Slug { get; set; }
+        public string TenXe { get; set; }
+        public decimal GiaNiemYet { get; set; }
+        public decimal GiaBan { get; set; }
+        public string HinhAnh { get; set; }
     }
     public class CartLine
     {
@@ -75,10 +119,26 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public DateTime DenNgay { get; set; }
         public int? MaChiNhanh { get; set; }
         public List<ChiNhanh> Branches { get; set; }
-        public List<v_DoanhThuNgay> Rows { get; set; }
+        public bool TheoThang { get; set; }
+        public List<RevenueRow> Rows { get; set; }
+    }
+    public class RevenueRow
+    {
+        public DateTime Ky { get; set; }
+        public int MaChiNhanh { get; set; }
+        public long SoDon { get; set; }
+        public decimal DoanhThuXe { get; set; }
+        public decimal PhiGiaoHang { get; set; }
+        public decimal TongThu { get; set; }
     }
     public static class OrderRules
     {
+        public static bool CanPay(DonHang order, ThanhToan payment)
+        {
+            return payment != null && payment.TrangThai == "ChuaThanhToan" &&
+                (order.TrangThai == "ChoXacNhan" || order.TrangThai == "DaXacNhan" || order.TrangThai == "DangGiao");
+        }
+
         public static readonly string[] States = { "ChoXacNhan", "DaXacNhan", "DangGiao", "HoanTat", "DaHuy" };
         public static string Label(string state)
         {

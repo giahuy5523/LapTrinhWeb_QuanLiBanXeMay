@@ -265,6 +265,10 @@ ServiceFabricBackup/
 *.mdf
 *.ldf
 *.ndf
+*.bak
+
+# Local HTTP test sessions
+*.cookies
 
 # Business Intelligence projects
 *.rdl.data
@@ -363,3 +367,10 @@ MigrationBackup/
 FodyWeavers.xsd
 # Local database connection
 LapTrinhWeb_QuanLiBanXeMay/ConnectionStrings.config
+.env
+.env.*
+!.env.example
+secrets.json
+
+# Product image uploads created at runtime
+/LapTrinhWeb_QuanLiBanXeMay/Content/Uploads/Xe/

@@ -1,0 +1,17 @@
+@model LapTrinhWeb_QuanLiBanXeMay.Models.RegisterViewModel
+@{
+    ViewBag.Title = "Đăng ký";
+}
+<section class="panel mx-auto" style="max-width: 560px">
+<h2>Đăng ký</h2>
+@using (Html.BeginRouteForm("AuthAccount", new { action = "Register" }, FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    @Html.ValidationSummary(true)
+    <div class="mb-3">@Html.LabelFor(m => m.HoTen, new { @class = "form-label" }) @Html.TextBoxFor(m => m.HoTen, new { @class = "form-control", autocomplete = "name" }) @Html.ValidationMessageFor(m => m.HoTen)</div>
+    <div class="mb-3">@Html.LabelFor(m => m.Email, new { @class = "form-label" }) @Html.TextBoxFor(m => m.Email, new { type = "email", @class = "form-control", autocomplete = "email" }) @Html.ValidationMessageFor(m => m.Email)</div>
+    <div class="mb-3">@Html.LabelFor(m => m.MatKhau, new { @class = "form-label" }) @Html.PasswordFor(m => m.MatKhau, new { @class = "form-control", autocomplete = "new-password" }) @Html.ValidationMessageFor(m => m.MatKhau)</div>
+    <div class="mb-3">@Html.LabelFor(m => m.NhapLaiMatKhau, new { @class = "form-label" }) @Html.PasswordFor(m => m.NhapLaiMatKhau, new { @class = "form-control", autocomplete = "new-password" }) @Html.ValidationMessageFor(m => m.NhapLaiMatKhau)</div>
+    <button class="btn btn-primary" type="submit">Đăng ký</button>
+}
+</section>

@@ -1,80 +1,80 @@
-﻿# Bàn giao phần Gia Huy
+# Bàn giao bản tích hợp Gia Huy, Đăng và Đạt
 
-Phạm vi theo `D:\Phan_cong_Quan_ly_ban_xe_may.docx` và ảnh thang điểm: giỏ hàng 1,00; đặt/hủy đơn 0,50; quản lý đơn 0,50; doanh thu 0,50. Hạn nộp 21/11/2026. Đây là phần chức năng để nhóm đối chiếu tiêu chí, không bảo đảm điểm chấm.
+| Phần | Chức năng trong bản tích hợp |
+|---|---|
+| Gia Huy | Giỏ hàng theo chi nhánh, đặt hàng, quản lý đơn, thanh toán mô phỏng, bàn giao và doanh thu. |
+| Đăng | Bố cục/menu khách hàng, danh sách và lọc xe, quản lý loại xe và khuyến mãi. Giao diện tham khảo [VinFast Giải Pháp Việt](https://vinfastgiaiphapviet.vn/). |
+| Đạt | Đăng ký, đăng nhập, phân quyền, quản lý xe, chi tiết xe và chọn màu. |
+| Tích hợp | Trang chủ và tìm kiếm, giá theo SQL, ảnh theo biến thể, dữ liệu giỏ hàng và luồng từ chi tiết đến đặt hàng. |
 
-## Công nghệ và database
+## Chuẩn bị và build trên Windows
 
-- ASP.NET MVC **5.2.9**, **.NET Framework 4.8**, NuGet **EntityFramework 5.0.0** (`lib/net45`, assembly 5.0.0.0).
-- Database First được sinh từ schema **QuanLyXeDien đang chạy**, SQL Server mặc định `.`. Không chạy lại file SQL khởi tạo; không migration, không `CreateDatabase`, không `EnsureCreated`.
-- `Models/QuanLyXeDien.edmx` lưu model; CSDL/SSDL/MSL được nhúng vào DLL. `QuanLyXeDien.Context.cs` gồm DbContext và entity tương ứng. Initializer đã tắt, `OnModelCreating` chặn chạy nhầm Code First.
-- Có 25 bảng và 3 view trong model. Tool sinh model báo view không có khóa (suy ra khóa, chỉ đọc); quan hệ composite `FK_Anh_BienThe` bị loại vì dùng alternate key. Scalar `AnhXe.MaBienThe` vẫn giữ. Module Huy không sửa ảnh, không dùng quan hệ này. Không thay đổi constraint database.
+Cài Git, Visual Studio có workload **ASP.NET and web development**, .NET Framework 4.8 targeting pack, IIS Express và SQL Server Database Engine. Dùng Visual Studio có hỗ trợ mở `.slnx`. Cài công cụ dòng lệnh `sqlcmd` dùng được với `-E` và `-f`, hoặc dùng SSMS với SQLCMD Mode. Chạy các lệnh dưới đây từ thư mục gốc repo. Dùng Developer PowerShell của Visual Studio để gọi đúng MSBuild cho web project .NET Framework.
 
-## Chạy source
+~~~powershell
+git clone https://github.com/giahuy5523/LapTrinhWeb_QuanLiBanXeMay.git
+Set-Location LapTrinhWeb_QuanLiBanXeMay
+git switch gia-huy
 
-1. Mở project bằng Visual Studio có workload ASP.NET, .NET Framework 4.8 targeting pack; restore NuGet theo `packages.config`.
-2. Copy `ConnectionStrings.example.config` thành `ConnectionStrings.config` trong thư mục web nếu chưa có. File local bị Git ignore, có trong project để publish khi tồn tại. Ví dụ dùng Windows Authentication tới `.`; sửa server hoặc thông tin đăng nhập trong file local theo máy. Không đưa mật khẩu lên Git.
-3. Build project và chạy IIS Express. Source hiện chưa có module đăng nhập của Đạt nên các đường dẫn Huy trả **401** nếu chưa có session hợp lệ. Đây là điểm tích hợp cần Đạt nối trước khi demo trọn luồng.
-4. Windows identity hiện tại chỉ dùng để phát triển. Khi triển khai, dùng SQL user riêng thuộc `WebQuanLyXeDien` theo `HUONG_DAN_SQL.md`, không dùng sa/sysadmin/db_owner cho web.
+msbuild .\LapTrinhWeb_QuanLiBanXeMay.slnx /t:Restore /p:RestorePackagesConfig=true
+$project = '.\LapTrinhWeb_QuanLiBanXeMay\LapTrinhWeb_QuanLiBanXeMay.csproj'
+msbuild $project /t:Build /p:Configuration=Debug /p:MvcBuildViews=true
+msbuild $project /t:Build /p:Configuration=Release /p:MvcBuildViews=true
+~~~
 
-Đường dẫn: `/Bai1/Index` (trang mặc định), `/Bai1/GioHang`, `/Bai1/DatHang`, `/Bai1/DonHang`, `/Bai1/ChiTiet/{id}`, `/Bai1/DoanhThu`.
+Có thể restore bằng **Restore NuGet Packages** trong Solution Explorer. Mở `LapTrinhWeb_QuanLiBanXeMay.slnx`, đặt web project làm startup project. Giữ EF **5.0.0**, MVC **5.2.9** và metadata Database First đã nhúng trong project.
 
-Các chức năng Huy nằm trong `Bai1Controller`, view tại `Views/Bai1`. Layout mặc định là `_LayoutBai1.cshtml` qua `Views/_ViewStart.cshtml`. Trang `/Bai1/Index` mở được khi chưa đăng nhập; các action giao dịch vẫn kiểm tra phiên và quyền. Theo yêu cầu bổ sung, đã chỉnh layout/menu/trang chủ chung theo website tham khảo; không triển khai CRUD loại/khuyến mãi của Đăng hoặc tài khoản/chi tiết/CRUD xe của Đạt.
+## Tạo database và chạy IIS Express
 
-## Hợp đồng tích hợp
+1. Dùng [hướng dẫn SQL](HUONG_DAN_SQL.md) để tạo database DEMO cục bộ. File chính thức tự chọn `KHOI_TAO` hoặc `BO_SUNG` theo trạng thái catalog. Xác nhận server và catalog trước khi chạy.
+2. Tạo file kết nối lần đầu bằng đoạn lệnh dưới đây. Nếu đã có file local, mở file và kiểm tra giá trị thay vì ghi đè.
+3. Trong `ConnectionStrings.config`, chỉnh `Data Source` theo instance SQL Server và `Initial Catalog` theo database đã xác nhận. `.` là instance mặc định trên máy hiện tại. Nếu dùng named instance, nhập tên instance thực tế, ví dụ `.\SQLEXPRESS`. Giữ tên `QuanLyXeDienEntities`, provider và chuỗi `metadata`.
+4. Chạy profile **IIS Express** từ Visual Studio. Mở `/`, `/Xe/Index` và chi tiết một mẫu xe để kiểm tra trang đọc được dữ liệu. Nếu trang không kết nối, chạy truy vấn chỉ đọc bên dưới với cùng server/catalog và cùng người dùng Windows đang chạy Visual Studio.
+5. Đăng ký tại `/Auth/Account/Register` và đăng nhập tại `/Auth/Account/Login`. Đăng ký công khai cấp vai trò khách hàng. Để thử nhân viên hoặc quản trị viên, dùng tài khoản DEMO do người quản lý database cục bộ/QA cấp và trao đổi thông tin đăng nhập ngoài Git.
 
-**Đạt**: sau khi xác minh đăng nhập, lưu `Session["MaNguoiDung"] = maNguoiDung;`. Khi đăng xuất, xóa/abandon session; đổi session id khi đăng nhập. Không nhận mã người dùng trực tiếp từ request để tạo phiên. Base controller Huy luôn đọc lại tài khoản đang hoạt động và vai trò từ database; không tin vai trò từ form/session. Giữ cơ chế đăng nhập này ở module Đạt; source Huy không có đăng nhập demo hoặc đường vòng chọn user.
+~~~powershell
+$web = '.\LapTrinhWeb_QuanLiBanXeMay'
+$localConfig = Join-Path $web 'ConnectionStrings.config'
+if (-not (Test-Path -LiteralPath $localConfig)) {
+    Copy-Item -LiteralPath (Join-Path $web 'ConnectionStrings.example.config') -Destination $localConfig
+}
+sqlcmd -S . -E -d QuanLyXeDien -b -Q "SELECT DB_NAME() AS Catalog, COUNT(*) AS SoXe FROM dbo.Xe;"
+~~~
 
-**Nút mua ở chi tiết xe**: POST `/Bai1/Them`, gồm anti-forgery token, `maBienThe`, `soLuong`, `maChiNhanh`. Mã biến thể gắn xe với màu. Không gửi giá hay mã khách từ trình duyệt. Chọn mua trực tiếp trong trang giỏ đã có sẵn để thử module Huy độc lập sau khi có phiên.
+`Integrated Security=True` và `sqlcmd -E` dùng danh tính Windows hiện tại. Với IIS Express, đó thường là người đang chạy Visual Studio. Với IIS triển khai, SQL Server nhận danh tính thực tế của application pool hoặc tài khoản dịch vụ được cấu hình. Quyền đăng nhập Windows vào SQL Server tách biệt với ba vai trò nghiệp vụ trong web. Nếu instance local thử nghiệm dùng chứng chỉ tự ký và client yêu cầu mã hóa, chỉ dùng `TrustServerCertificate=True` trong cấu hình riêng dành cho instance thử đó. Máy triển khai dùng chứng chỉ được tin cậy.
 
-**Quyền**: khách chỉ xem đơn của mình, mua hàng và hủy khi chờ xác nhận; nhân viên chỉ quản lý đơn/doanh thu chi nhánh của mình; quản trị viên xem mọi chi nhánh. Không cho nhân viên/admin mua dưới danh nghĩa khách. Request chi tiết không thuộc quyền trả 404; doanh thu sai vai trò trả 403.
+## Luồng bàn giao của nhóm
 
-## Quy tắc giao dịch
+- Mở trang chủ hoặc danh sách, chọn xe và biến thể. Giá và ảnh đến từ SQL. Biến thể thiếu ảnh riêng dùng ảnh đại diện. Thông số chưa xác minh để trống trong dữ liệu.
+- Khách đăng nhập, chọn chi nhánh, thêm xe và đặt hàng. Giỏ lưu trong SQL. Stored procedure đặt hàng quyết định giá cuối, phí giao, tồn giữ và snapshot chi tiết.
+- Nhân viên xử lý đơn của chi nhánh mình. Quản trị viên có phạm vi toàn hệ thống. Xác nhận thanh toán là mô phỏng. Hoàn tất đơn cần thanh toán thành công và đủ số khung bàn giao.
+- Quản trị dùng `/AdminXe/Index`, `/LoaiXe/Index` và `/KhuyenMai/Index`. Doanh thu ở `/Bai1/DoanhThu`, lấy từ đơn hoàn tất và thanh toán thành công, theo ngày Việt Nam.
 
-- Giỏ được lưu SQL: chọn chi nhánh, xe/màu, gộp biến thể trùng, sửa số lượng, xóa. Giỏ chỉ có một chi nhánh; muốn đổi phải làm rỗng giỏ. Giá lấy `v_GiaXeHienTai`, tồn khả dụng lấy `v_TonKhoKhaDung`. Không giữ tồn khi chỉ thêm giỏ.
-- Ghi giỏ trong transaction serializable; khóa khách theo thứ tự tương thích `usp_DatHang` để tránh tạo hai giỏ hoặc mất cập nhật đồng thời. Máy chủ chặn số lượng <=0, vượt tồn, xe/màu/loại/chi nhánh ngừng hoạt động.
-- Xác nhận có tên, điện thoại, radio nhận tại cửa hàng/giao tận nơi, địa chỉ, ghi chú, checkbox đồng ý và tổng tiền/phí giao tương ứng. Kiểm tra server; nonce trong session chặn gửi lại và dấu giỏ/giá chặn dùng trang xác nhận cũ sau khi giá/giỏ thay đổi.
-- Lưu đơn gọi **usp_DatHang**, lấy mã đơn trả về. Database quyết định giá cuối cùng, khuyến mãi, phí giao, giữ tồn, snapshot chi tiết, lịch sử và xóa chi tiết giỏ trong cùng transaction. Không dùng `SaveChanges` để ghi đơn hoặc tồn kho.
-- Đổi trạng thái/hủy dùng **usp_DoiTrangThaiDon**, lý do bắt buộc khi hủy; database giải phóng tồn giữ và hoàn tiền mô phỏng nếu cần. Không cho hủy khi đã có xe bàn giao.
-- Thanh toán dùng **usp_ThanhToanMoPhong**, chỉ minh họa, không thu tiền thật. Ghi số khung/số máy dùng **usp_GhiXeBanGiao**. Hai phần hỗ trợ này cần thiết để hoàn tất đơn theo luật database; không triển khai module bảo hành.
-- Luồng nhận cửa hàng: chờ xác nhận → đã xác nhận → hoàn tất. Giao tận nơi: chờ xác nhận → đã xác nhận → đang giao → hoàn tất. Hoàn tất cần thanh toán thành công và đủ số khung theo số lượng.
-- Doanh thu đọc **v_DoanhThuNgay**, chỉ đơn hoàn tất và thanh toán thành công; ngày UTC+7, lọc ngày đầu/cuối bao gồm, lọc chi nhánh. Tách doanh thu xe, phí giao và tổng thu. Không tính đơn hủy/đang xử lý.
+## Kiểm thử trên QA riêng
 
-## Kiểm tra và demo
+Chuẩn bị database DEMO mới tên `QuanLyXeDien_TeamQA_*` theo [mục QA](HUONG_DAN_SQL.md#tạo-bản-qa-riêng). Hai script hiện dùng SQL Server mặc định `.` và Windows Authentication. Chạy sau khi đã build, bằng Windows PowerShell, từ thư mục gốc repo.
 
-Build cả C# và Razor:
+~~~powershell
+if ($dbQa -notmatch '^QuanLyXeDien_TeamQA_[A-Za-z0-9_]+$') {
+    throw 'Set $dbQa to the verified local QA database first'
+}
+.\tools\Test-GiaHuy.ps1 -Database $dbQa
+.\tools\Test-GiaHuyHttp.ps1 -Database $dbQa -Port 44379
+~~~
 
-```powershell
-& 'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe' .\LapTrinhWeb_QuanLiBanXeMay\LapTrinhWeb_QuanLiBanXeMay.csproj /t:Build /p:Configuration=Release /p:MvcBuildViews=true /v:minimal /nologo /nr:false
-```
+Dùng đúng giá trị `$dbQa` từ bước tạo database QA. Chạy test tích hợp trước vì nó kiểm tra dữ liệu DEMO ban đầu và rollback các giao dịch thử. Bộ HTTP tạo bản sao web trong thư mục tạm, chạy IIS Express qua HTTPS localhost, đối chiếu `DB_NAME()` từ EF trước các POST và để lại dữ liệu nghiệp vụ thử trong database QA. Dùng một catalog DEMO mới nếu muốn lặp lại toàn bộ bộ kiểm thử từ cùng trạng thái. Chọn cổng HTTPS IIS Express còn trống trong dải `44300–44399`. Hai script hiện giả định IIS Express tại vị trí cài mặc định và trình biên dịch .NET Framework 64-bit của Windows. Nếu PowerShell chặn script, thực hiện theo chính sách chạy script đã được nhóm hoặc quản trị máy cho phép.
 
-Chạy kiểm thử integration trên **database demo**, đóng các phiên đang sửa dữ liệu trước khi chạy:
+## Publish và ảnh runtime
 
-```powershell
-.\tools\Test-GiaHuy.ps1
-```
+Tạo gói Web Deploy từ bản checkout sạch, với MSBuild của Visual Studio có Web Deploy.
 
-Kiểm tra HTTP riêng bằng `tools/Test-GiaHuyHttp.ps1`: chạy IIS Express trên cổng 49942 với bản sao trong `obj`, tạo phiên mẫu chỉ trong bản sao đó, kiểm tra trang cho ba vai trò và token chống giả mạo rồi dừng/dọn host thử. Không chạy đồng thời hai phiên kiểm thử HTTP trên cùng cổng.
+~~~powershell
+New-Item -ItemType Directory -Force .\artifacts | Out-Null
+$project = '.\LapTrinhWeb_QuanLiBanXeMay\LapTrinhWeb_QuanLiBanXeMay.csproj'
+$package = Join-Path (Resolve-Path .\artifacts) 'QuanLyXeDien.zip'
+msbuild $project /t:Package /p:Configuration=Release /p:MvcBuildViews=true "/p:PackageLocation=$package"
+~~~
 
-Kết quả kiểm chứng ngày **03/11/2026**: build Release kèm biên dịch toàn bộ Razor PASS; validation CSDL/SSDL/MSL không lỗi/cảnh báo; **31 kiểm tra integration PASS**, **14 kiểm tra HTTP PASS**. Dữ liệu giao dịch thử đã rollback, vẫn giữ 18 xe/4 đơn và doanh thu xe demo 81.720.000 đ. Đã đối chiếu giao diện bằng Chrome desktop/mobile; chưa kiểm tra tải đồng thời hoặc luồng đăng nhập thật của Đạt. Chi tiết bản giao diện mới xem `GIAO_DIEN_THAM_KHAO.md`.
+Gói chứa `ConnectionStrings.example.config`, `Web.config` và ảnh seed. Tạo hoặc cấp `ConnectionStrings.config` cạnh `Web.config` tại máy đích **trước khi mở web**. File riêng của máy build, `Content/Uploads` và thư mục ảnh nguồn `Content/anh` được loại khỏi publish. Cấu hình profile triển khai để giữ file kết nối và dữ liệu upload hiện có khi cập nhật.
 
-Harness dùng EF5 và gọi controller thật với phiên kiểm thử trong bộ nhớ, không thêm endpoint đăng nhập vào web. Mọi bản ghi thử trong transaction bị rollback; SQL identity vẫn có thể tăng sau rollback. Kiểm thử yêu cầu bộ demo gốc 18 xe, 4 đơn, doanh thu xe 81.720.000 đ; nếu nhóm đã sửa dữ liệu thì cập nhật kỳ vọng tương ứng. Không chạy lại file khởi tạo để đưa database về demo.
-
-Kịch bản trình bày phần Huy sau khi nối tài khoản: khách chọn chi nhánh → thêm xe/màu → gộp/sửa/xóa → xác nhận nhận xe → đặt → xem đơn; hủy một đơn chờ xác nhận để kiểm tra tồn giữ; tạo đơn khác → nhân viên xác nhận → thanh toán mô phỏng → nhập từng số khung → chuyển trạng thái hợp lệ đến hoàn tất → lọc doanh thu đúng ngày/chi nhánh. Đối chiếu lịch sử, tiền xe và phí giao.
-
-Model không tự cập nhật khi database đổi. Sau khi nhóm thống nhất schema mới, cập nhật EDMX bằng designer, rồi chạy `tools/Prepare-GiaHuy.ps1 -FromEdmx` để đồng bộ ba metadata resource và entity; build và chạy lại kiểm thử. Script không kết nối hoặc sửa database. Không chạy `Generate Database from Model`.
-
-## Việc còn phụ thuộc nhóm trước 21/11/2026
-
-- Đạt nối đăng nhập/session, nút mua từ chi tiết xe và kiểm tra chéo phân quyền.
-- Đăng ghép liên kết vào layout/menu khách và giao diện quản trị chung; kiểm tra chung cách hiển thị giá khuyến mãi.
-- Huy kiểm tra trọn luồng sau khi hai module ghép, chụp minh chứng và viết phần báo cáo chức năng. Chưa tuyên bố hoàn thành tiêu chí của Đăng/Đạt hoặc demo toàn website khi các module đó chưa có.
-
-Không commit/push/merge tự động; thay đổi sẵn có trong solution được giữ nguyên.
-
-
-## Cập nhật 06/11/2026: cách viết theo bài giảng
-
-Bai1 kế thừa thẳng Controller; validation đặt hàng dùng if + ModelState thay IValidatableObject, menu/giỏ dùng Partial View, chọn chi nhánh dùng SelectList/DropDownList. Form checkout tách dòng rõ ràng. Giữ kho giỏ SQL và stored procedure hiện có; không tạo lại DB. Báo cáo còn thiếu tài liệu ở `DOI_CHIEU_CODE_VOI_BAI_GIANG.md`.
-
-Đã sửa đọc view doanh thu bằng AsNoTracking để tránh EF gộp nhầm các ngày cùng chi nhánh theo khóa view được suy đoán. Build Release và Razor PASS; 33 kiểm tra tích hợp PASS, dữ liệu thử đã rollback (identity có thể tăng).
-14 kiểm tra HTTP PASS sau bản sửa cuối: trang chủ, giỏ, đơn/chi tiết, doanh thu theo vai trò và chặn POST thiếu anti-forgery token. Chưa kiểm tra lại bằng mắt giao diện desktop/mobile ở lần chỉnh này; HTML menu/biểu tượng giỏ được giữ nguyên khi tách partial.
+Ảnh seed phục vụ từ `Content/Img`. Ảnh admin tải mới được tạo khi dùng tính năng, dưới `Content/Uploads/Xe`. Cấp cho danh tính IIS quyền đọc site và quyền tạo, ghi, xóa file trong thư mục upload. Sao lưu thư mục upload cùng SQL Server để các đường dẫn trong `AnhXe` có thể khôi phục đồng bộ. Để file cấu hình riêng, dữ liệu upload, gói publish, backup SQL và cookie QA ngoài Git.

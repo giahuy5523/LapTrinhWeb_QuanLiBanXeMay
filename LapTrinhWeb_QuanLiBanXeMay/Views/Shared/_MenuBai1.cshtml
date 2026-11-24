@@ -1,5 +1,7 @@
 ﻿<nav id="main-menu" class="main-menu" aria-label="Menu chính">
-<a href="@Url.Action("Index", "Bai1")">Trang chủ</a><a href="https://vinfastgiaiphapviet.vn/gioi-thieu" target="_blank" rel="noopener">Giới thiệu</a>
-<div class="nav-dropdown"><a href="@Url.Action("Index", "Bai1")#san-pham">Sản phẩm <span class="chevron"></span></a><div class="nav-submenu"><a href="@Url.Action("Index", "Bai1")#danh-muc">Dòng Phổ Thông</a><a href="@Url.Action("Index", "Bai1")#danh-muc">Dòng Trung Cấp</a><a href="@Url.Action("Index", "Bai1")#danh-muc">Dòng Cao Cấp</a><a href="@Url.Action("Index", "Bai1")#danh-muc">Dòng Xe Đạp Điện</a></div></div>
-<a href="https://vinfastgiaiphapviet.vn/dich-vu" target="_blank" rel="noopener">Dịch Vụ</a><a href="@Url.Action("Index", "Bai1")#tin-tuc">Tin tức</a><a href="https://vinfastgiaiphapviet.vn/tuyen-dung" target="_blank" rel="noopener">Tuyển Dụng</a><a href="https://vinfastgiaiphapviet.vn/he-thong-cua-hang" target="_blank" rel="noopener">Hệ Thống Cửa Hàng</a>
+    <a href="@Url.Action("Index", "Bai1")">Trang chủ</a><a href="https://vinfastgiaiphapviet.vn/gioi-thieu" target="_blank" rel="noopener">Giới thiệu</a>
+    <div class="nav-dropdown"><a href="@Url.Action("Index", "Xe")">Sản phẩm <span class="chevron"></span></a>@Html.Action("MenuLoaiXe", "Xe")</div>
+    <a href="https://vinfastgiaiphapviet.vn/dich-vu" target="_blank" rel="noopener">Dịch Vụ</a><a href="@Url.Action("Index", "Bai1")#tin-tuc">Tin tức</a><a href="https://vinfastgiaiphapviet.vn/tuyen-dung" target="_blank" rel="noopener">Tuyển Dụng</a><a href="https://vinfastgiaiphapviet.vn/he-thong-cua-hang" target="_blank" rel="noopener">Hệ Thống Cửa Hàng</a>
+    @if (ViewBag.GiaHuyRole == "QuanTriVien")
+    {<a href="@Url.Action("Index", "AdminXe")">Quản lý xe</a>}
 </nav>
