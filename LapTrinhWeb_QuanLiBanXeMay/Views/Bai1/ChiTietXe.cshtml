@@ -27,11 +27,11 @@
         <div class="col-lg-6">
             <p class="text-secondary mb-1">@Model.ThuongHieu</p>
             <h1 class="h2 fw-bold">@Model.TenXe</h1>
-            <div class="d-flex align-items-baseline gap-3 my-3">
-                <span class="fs-3 fw-bold text-danger">@Model.GiaBan.ToString("N0", culture) ₫</span>
+            <div class="d-flex flex-wrap align-items-baseline gap-3 my-3">
+                <span class="fs-3 fw-bold text-danger text-nowrap">@Model.GiaBan.ToString("N0", culture) ₫</span>
                 @if (Model.GiaBan < Model.GiaNiemYet)
                 {
-                    <del class="text-secondary">@Model.GiaNiemYet.ToString("N0", culture) ₫</del>
+                    <del class="text-secondary text-nowrap">@Model.GiaNiemYet.ToString("N0", culture) ₫</del>
                     <span class="badge text-bg-danger">Khuyến mãi</span>
                 }
             </div>
