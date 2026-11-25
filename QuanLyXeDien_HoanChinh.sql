@@ -4,7 +4,7 @@
 --
 -- TU DONG CHON CHE DO:
 --   A. Chua co database / database trong: tao schema, procedure, du lieu demo, danh muc va anh.
---   B. Da co schema QuanLyXeDien hop le: chi cap nhat 4 danh muc va anh dang thieu.
+--   B. Da co schema QuanLyXeDien hop le: cap nhat usp_DatHang, 4 danh muc va anh dang thieu.
 --   C. Schema chua day du / co bang khong ro: DUNG, khong tu y ghi de.
 --
 -- KHONG DROP DATABASE, KHONG XOA DON HANG, KHONG RESET TAI KHOAN.
@@ -417,10 +417,17 @@ GO
 
 -- KHOI_TAO - batch 14/29
 IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE PROCEDURE dbo.usp_DatHang
+    EXEC sys.sp_executesql N'CREATE PROCEDURE dbo.usp_DatHang AS RETURN;';
+GO
+
+-- Dung cung mot dinh nghia cho KHOI_TAO va BO_SUNG; ALTER giu quyen hien co.
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+EXEC sys.sp_executesql N'ALTER PROCEDURE dbo.usp_DatHang
  @MaKhachHang int,@TenNguoiNhan nvarchar(100),@DienThoai varchar(20),
- @HinhThucNhan varchar(15),@DiaChi nvarchar(300)=NULL,@GhiChu nvarchar(500)=NULL AS
+ @HinhThucNhan varchar(15),@DiaChi nvarchar(300)=NULL,@GhiChu nvarchar(500)=NULL,
+ @MaChiNhanhXacNhan int,@PhiGiaoXacNhan decimal(18,0),@GioXacNhan xml AS
 BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  BEGIN TRY
@@ -455,6 +462,15 @@ BEGIN
  IF (SELECT COUNT(*) FROM @Hang)<>(SELECT COUNT(*) FROM dbo.ChiTietGioHang WHERE MaGioHang=@Gio)
  BEGIN ;THROW 50204,N''Co xe hoac mau da ngung ban.'',1; END;
  DECLARE @SoDong int=(SELECT COUNT(*) FROM @Hang);
+ DECLARE @DaXacNhan TABLE(MaBienThe int,SL int,DonGia decimal(18,0));
+ INSERT @DaXacNhan(MaBienThe,SL,DonGia)
+ SELECT d.value(''@MaBienThe'',''int''),d.value(''@SoLuong'',''int''),d.value(''@DonGia'',''decimal(18,0)'')
+ FROM @GioXacNhan.nodes(''/GioHang/Dong'') AS g(d);
+ IF @MaChiNhanhXacNhan IS NULL OR @MaChiNhanhXacNhan<>@CN
+ OR @PhiGiaoXacNhan IS NULL OR @PhiGiaoXacNhan<>@Phi
+ OR (SELECT COUNT(*) FROM @DaXacNhan)<>@SoDong
+ OR EXISTS(SELECT MaBienThe,SL,Gia-Giam FROM @Hang EXCEPT SELECT MaBienThe,SL,DonGia FROM @DaXacNhan)
+ BEGIN ;THROW 50206,N''Giỏ hàng, giá hoặc phí giao đã thay đổi. Vui lòng kiểm tra và xác nhận lại.'',1; END;
  UPDATE t WITH(UPDLOCK) SET SoLuongGiu=t.SoLuongGiu+h.SL FROM dbo.TonKho t
  JOIN @Hang h ON h.MaBienThe=t.MaBienThe
  WHERE t.MaChiNhanh=@CN AND t.SoLuongTon-t.SoLuongGiu>=h.SL;
@@ -471,7 +487,6 @@ BEGIN
  SELECT @Don AS MaDonHang;
  END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH;
 END;';
-END;
 GO
 
 -- KHOI_TAO - batch 15/29
@@ -884,9 +899,15 @@ WHILE @CN<=3 BEGIN
  INSERT dbo.ChiTietPhieuNhap(MaPhieuNhap,MaBienThe,SoLuong,DonGiaNhap) SELECT @P,b.MaBienThe,10,ROUND(x.GiaNiemYet*0.6,0) FROM dbo.BienTheXe b JOIN dbo.Xe x ON x.MaXe=b.MaXe;
  EXEC dbo.usp_NhapKho @P,1; SET @CN=@CN+1; END;
 INSERT dbo.GioHang(MaNguoiDung,MaChiNhanh) VALUES(4,1);
-DECLARE @Result TABLE(MaDonHang int); DECLARE @Don int,@CT int;
+DECLARE @Result TABLE(MaDonHang int); DECLARE @Don int,@CT int,@GioXacNhan xml,@PhiGiao decimal(18,0);
 INSERT dbo.ChiTietGioHang(MaGioHang,MaBienThe,SoLuong) VALUES(1,1,2);
-INSERT @Result EXEC dbo.usp_DatHang 4,N''Khách DEMO'',''0900000004'',''TaiCuaHang'';
+SELECT @GioXacNhan=(
+ SELECT c.MaBienThe AS [@MaBienThe],c.SoLuong AS [@SoLuong],v.GiaBan AS [@DonGia]
+ FROM dbo.ChiTietGioHang c JOIN dbo.BienTheXe b ON b.MaBienThe=c.MaBienThe
+ JOIN dbo.v_GiaXeHienTai v ON v.MaXe=b.MaXe WHERE c.MaGioHang=1
+ FOR XML PATH(''Dong''),ROOT(''GioHang''),TYPE);
+SET @PhiGiao=0;
+INSERT @Result EXEC dbo.usp_DatHang 4,N''Khách DEMO'',''0900000004'',''TaiCuaHang'',NULL,NULL,1,@PhiGiao,@GioXacNhan;
 SELECT @Don=MaDonHang FROM @Result; DELETE @Result;
 EXEC dbo.usp_ThanhToanMoPhong @Don,2; EXEC dbo.usp_DoiTrangThaiDon @Don,2,''DaXacNhan'';
 SELECT @CT=MaChiTietDon FROM dbo.ChiTietDonHang WHERE MaDonHang=@Don;
@@ -896,15 +917,33 @@ EXEC dbo.usp_DoiTrangThaiDon @Don,2,''HoanTat'';
 INSERT dbo.DanhGia(MaKhachHang,MaXe,SoSao,NoiDung) VALUES(4,1,5,N''Đánh giá DEMO để kiểm tra giao diện.'');
 INSERT dbo.PhieuBaoHanh(MaXeBanGiao,MaChiNhanh,NguoiTiepNhan,SoKmHienTai,MoTaLoi) SELECT MaXeBanGiao,1,2,100,N''Lỗi DEMO để kiểm tra tiếp nhận'' FROM dbo.XeBanGiao WHERE SoKhung=''DEMO-KHUNG-001'';
 INSERT dbo.ChiTietGioHang(MaGioHang,MaBienThe,SoLuong) VALUES(1,2,1);
-INSERT @Result EXEC dbo.usp_DatHang 4,N''Khách DEMO'',''0900000004'',''GiaoTanNoi'',N''Địa chỉ giao DEMO'';
+SELECT @GioXacNhan=(
+ SELECT c.MaBienThe AS [@MaBienThe],c.SoLuong AS [@SoLuong],v.GiaBan AS [@DonGia]
+ FROM dbo.ChiTietGioHang c JOIN dbo.BienTheXe b ON b.MaBienThe=c.MaBienThe
+ JOIN dbo.v_GiaXeHienTai v ON v.MaXe=b.MaXe WHERE c.MaGioHang=1
+ FOR XML PATH(''Dong''),ROOT(''GioHang''),TYPE);
+SET @PhiGiao=(SELECT PhiGiaoHang FROM dbo.ChiNhanh WHERE MaChiNhanh=1);
+INSERT @Result EXEC dbo.usp_DatHang 4,N''Khách DEMO'',''0900000004'',''GiaoTanNoi'',N''Địa chỉ giao DEMO'',NULL,1,@PhiGiao,@GioXacNhan;
 SELECT @Don=MaDonHang FROM @Result; DELETE @Result;
 EXEC dbo.usp_ThanhToanMoPhong @Don,2; EXEC dbo.usp_DoiTrangThaiDon @Don,4,''DaHuy'',N''Hủy đơn DEMO'';
 INSERT dbo.ChiTietGioHang(MaGioHang,MaBienThe,SoLuong) VALUES(1,3,1);
-INSERT @Result EXEC dbo.usp_DatHang 4,N''Khách DEMO'',''0900000004'',''GiaoTanNoi'',N''Địa chỉ giao DEMO'';
+SELECT @GioXacNhan=(
+ SELECT c.MaBienThe AS [@MaBienThe],c.SoLuong AS [@SoLuong],v.GiaBan AS [@DonGia]
+ FROM dbo.ChiTietGioHang c JOIN dbo.BienTheXe b ON b.MaBienThe=c.MaBienThe
+ JOIN dbo.v_GiaXeHienTai v ON v.MaXe=b.MaXe WHERE c.MaGioHang=1
+ FOR XML PATH(''Dong''),ROOT(''GioHang''),TYPE);
+SET @PhiGiao=(SELECT PhiGiaoHang FROM dbo.ChiNhanh WHERE MaChiNhanh=1);
+INSERT @Result EXEC dbo.usp_DatHang 4,N''Khách DEMO'',''0900000004'',''GiaoTanNoi'',N''Địa chỉ giao DEMO'',NULL,1,@PhiGiao,@GioXacNhan;
 SELECT @Don=MaDonHang FROM @Result; DELETE @Result;
 EXEC dbo.usp_DoiTrangThaiDon @Don,2,''DaXacNhan''; EXEC dbo.usp_DoiTrangThaiDon @Don,2,''DangGiao'';
 INSERT dbo.ChiTietGioHang(MaGioHang,MaBienThe,SoLuong) VALUES(1,4,1);
-INSERT @Result EXEC dbo.usp_DatHang 4,N''Khách DEMO'',''0900000004'',''TaiCuaHang'';
+SELECT @GioXacNhan=(
+ SELECT c.MaBienThe AS [@MaBienThe],c.SoLuong AS [@SoLuong],v.GiaBan AS [@DonGia]
+ FROM dbo.ChiTietGioHang c JOIN dbo.BienTheXe b ON b.MaBienThe=c.MaBienThe
+ JOIN dbo.v_GiaXeHienTai v ON v.MaXe=b.MaXe WHERE c.MaGioHang=1
+ FOR XML PATH(''Dong''),ROOT(''GioHang''),TYPE);
+SET @PhiGiao=0;
+INSERT @Result EXEC dbo.usp_DatHang 4,N''Khách DEMO'',''0900000004'',''TaiCuaHang'',NULL,NULL,1,@PhiGiao,@GioXacNhan;
 COMMIT;';
 END;
 GO
