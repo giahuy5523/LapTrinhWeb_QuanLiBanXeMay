@@ -4,6 +4,7 @@ using System.Data.SqlClient;
 using System.Linq;
 using System.Transactions;
 using System.Web.Mvc;
+using System.Xml.Linq;
 using LapTrinhWeb_QuanLiBanXeMay.Models;
 
 namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
@@ -401,15 +402,26 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             if (Stamp(page) != Convert.ToString(Session["CheckoutStamp"])) ModelState.AddModelError("", "Giỏ hoặc giá đã thay đổi. Mở lại trang đặt hàng để xác nhận.");
             if (!page.Lines.Any() || page.Lines.Any(x => x.SoLuong > x.KhaDung)) ModelState.AddModelError("", "Giỏ rỗng hoặc không đủ tồn kho. Vui lòng kiểm tra giỏ.");
             if (!ModelState.IsValid) return View(input);
+
+            var confirmedLines = new XElement("GioHang", page.Lines.Select(line =>
+                new XElement("Dong",
+                    new XAttribute("MaBienThe", line.MaBienThe),
+                    new XAttribute("SoLuong", line.SoLuong),
+                    new XAttribute("DonGia", line.GiaBan))));
+            var confirmedDeliveryFee = input.HinhThucNhan == "TaiCuaHang" ? 0m :
+                page.ChiNhanh.Single(branch => branch.MaChiNhanh == page.MaChiNhanh).PhiGiaoHang;
             int order=0;
             if (!TryWrite(() => {
-                order=Db.Database.SqlQuery<int>("EXEC dbo.usp_DatHang @MaKhachHang,@TenNguoiNhan,@DienThoai,@HinhThucNhan,@DiaChi,@GhiChu",
+                order=Db.Database.SqlQuery<int>("EXEC dbo.usp_DatHang @MaKhachHang,@TenNguoiNhan,@DienThoai,@HinhThucNhan,@DiaChi,@GhiChu,@MaChiNhanhXacNhan,@PhiGiaoXacNhan,@GioXacNhan",
                     new SqlParameter("@MaKhachHang", Current.MaNguoiDung),
                     new SqlParameter("@TenNguoiNhan", SqlDbType.NVarChar,100) { Value=input.TenNguoiNhan.Trim() },
                     new SqlParameter("@DienThoai", SqlDbType.VarChar,20) { Value=input.DienThoai.Trim() },
                     new SqlParameter("@HinhThucNhan", SqlDbType.VarChar,15) { Value=input.HinhThucNhan },
                     new SqlParameter("@DiaChi", SqlDbType.NVarChar,300) { Value=(object)input.DiaChi ?? DBNull.Value },
-                    new SqlParameter("@GhiChu", SqlDbType.NVarChar,500) { Value=(object)input.GhiChu ?? DBNull.Value }).Single();
+                    new SqlParameter("@GhiChu", SqlDbType.NVarChar,500) { Value=(object)input.GhiChu ?? DBNull.Value },
+                    new SqlParameter("@MaChiNhanhXacNhan", SqlDbType.Int) { Value=page.MaChiNhanh },
+                    new SqlParameter("@PhiGiaoXacNhan", SqlDbType.Decimal) { Precision=18, Scale=0, Value=confirmedDeliveryFee },
+                    new SqlParameter("@GioXacNhan", SqlDbType.Xml) { Value=confirmedLines.ToString(SaveOptions.DisableFormatting) }).Single();
             })) return RedirectToAction("DatHang");
             Session.Remove("CheckoutNonce"); Session.Remove("CheckoutStamp");
             TempData["Success"]="Đặt hàng thành công. Giá và tồn kho đã được xác nhận tại lúc lưu đơn.";
