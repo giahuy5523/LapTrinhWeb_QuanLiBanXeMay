@@ -1,38 +1,54 @@
 @model System.Collections.Generic.List<LapTrinhWeb_QuanLiBanXeMay.Models.HomeProduct>
 @{ ViewBag.Title = "Trang chủ"; var asset = Url.Content("~/Content/Reference/"); var categories = new[] { "DÒNG PHỔ THÔNG", "DÒNG TRUNG CẤP", "DÒNG CAO CẤP", "DÒNG XE ĐẠP ĐIỆN" }; }
 <section class="hero-slider" aria-label="Ưu đãi xe điện">
-<a class="hero-slide active" href="#san-pham"><img src="@(asset)slider_1.jpg" width="1920" height="819" alt="Ưu đãi xe máy điện VinFast" fetchpriority="high" /></a>
-<a class="hero-slide" href="#san-pham" aria-hidden="true" tabindex="-1"><img src="@(asset)slider_2.jpg" width="1920" height="819" alt="Chương trình khuyến mãi VinFast" /></a>
-<button type="button" class="slider-arrow prev" aria-label="Banner trước">‹</button><button type="button" class="slider-arrow next" aria-label="Banner tiếp theo">›</button>
-<div class="slider-dots"><button type="button" class="active" aria-label="Xem banner 1" aria-pressed="true"></button><button type="button" aria-label="Xem banner 2" aria-pressed="false"></button></div>
+    <a class="hero-slide active" href="#san-pham"><img src="@(asset)slider_1.jpg" width="1920" height="819" alt="Ưu đãi xe máy điện VinFast" fetchpriority="high" /></a>
+    <a class="hero-slide" href="#san-pham" aria-hidden="true" tabindex="-1"><img src="@(asset)slider_2.jpg" width="1920" height="819" alt="Chương trình khuyến mãi VinFast" /></a>
+    <button type="button" class="slider-arrow prev" aria-label="Banner trước">‹</button><button type="button" class="slider-arrow next" aria-label="Banner tiếp theo">›</button>
+    <div class="slider-dots"><button type="button" class="active" aria-label="Xem banner 1" aria-pressed="true"></button><button type="button" aria-label="Xem banner 2" aria-pressed="false"></button></div>
 </section>
-<section class="home-section store-container categories-section" id="danh-muc"><h1 class="section-title centered">DANH MỤC SẢN PHẨM</h1><div class="category-scroller"><div class="category-grid">
-    @Html.Action("DanhMucTrangChu", "Xe")
-</div><button type="button" class="category-next" aria-label="Danh mục tiếp theo">›</button></div></section>
-<section class="home-section store-container" id="san-pham"><div class="section-heading"><h2 class="section-title">KHUYẾN MÃI SẬP SÀN <img src="@(asset)flashsale-hot.png" width="33" height="15" alt="Hot" /></h2>@if(ViewBag.SaleEnd != null){<div class="sale-countdown" data-sale-end="@ViewBag.SaleEnd"><span>Kết thúc sau</span><div><b data-unit="days">00</b><i>:</i><b data-unit="hours">00</b><i>:</i><b data-unit="minutes">00</b><i>:</i><b data-unit="seconds">00</b></div><small>Ngày · Giờ · Phút · Giây</small></div>}</div>
-<div class="product-grid">@foreach(var p in Model) {
-var discount=p.GiaNiemYet>0?(int)Math.Round((p.GiaNiemYet-p.GiaBan)*100/p.GiaNiemYet):0;
-<article class="product-card">
-    <a class="product-picture" href="@Url.Action("ChiTietXe","Bai1",new{id=p.MaXe})"><img src="@(asset)@p.Image" width="480" height="480" alt="@p.TenXe" loading="lazy" /><span class="product-option">Chi tiết →</span></a>
-    <div class="product-info">
-        <span class="product-brand">VINFAST</span>
-        <h3><a href="@Url.Action("ChiTietXe","Bai1",new{id=p.MaXe})">@p.TenXe.ToUpperInvariant()</a></h3>
-        <div class="product-price"><strong>@p.GiaBan.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))₫</strong><div class="compare-row">@if(p.GiaBan<p.GiaNiemYet){<del>@p.GiaNiemYet.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))₫</del>}@if(discount>0){<span class="discount-label">-@discount%</span>}</div></div>
-        <div class="color-thumbnails" aria-label="Chọn màu tại giỏ hàng">@foreach(var color in p.Colors.Take(3)){<a href="@Url.Action("ChiTietXe","Bai1",new{id=p.MaXe})" title="@color.TenMau"><img src="@(asset)@color.Image" width="30" height="30" alt="@color.TenMau" loading="lazy" /></a>}</div>
-        <div class="product-promotion"><b>KHUYẾN MÃI - ƯU ĐÃI</b><p>Chọn màu và số lượng theo tồn kho chi nhánh.<br />Giá bán được xác nhận khi đặt hàng.</p></div>
-        <div class="stock-label">@(p.KhaDung>0?"Đang mở bán":"Tạm hết hàng")<span>@p.KhaDung xe khả dụng</span></div><div class="stock-line" aria-hidden="true"><span></span></div>
+<section class="home-section store-container categories-section" id="danh-muc">
+    <h1 class="section-title centered">DANH MỤC SẢN PHẨM</h1><div class="category-scroller">
+        <div class="category-grid">
+            @Html.Action("DanhMucTrangChu", "Xe")
+        </div><button type="button" class="category-next" aria-label="Danh mục tiếp theo">›</button>
     </div>
-</article>
-}</div><div class="section-more"><a class="outline-button" href="@Url.Action("Index","Xe")">XEM TẤT CẢ <span>→</span></a></div></section>
+</section>
+<section class="home-section store-container" id="san-pham">
+    <div class="section-heading"><h2 class="section-title">KHUYẾN MÃI SẬP SÀN <img src="@(asset)flashsale-hot.png" width="33" height="15" alt="Hot" /></h2>@if (ViewBag.SaleEnd != null)
+    {<div class="sale-countdown" data-sale-end="@ViewBag.SaleEnd"><span>Kết thúc sau</span><div><b data-unit="days">00</b><i>:</i><b data-unit="hours">00</b><i>:</i><b data-unit="minutes">00</b><i>:</i><b data-unit="seconds">00</b></div><small>Ngày · Giờ · Phút · Giây</small></div>}</div>
+    <div class="product-grid">
+        @foreach (var p in Model)
+        {
+            var discount = p.GiaNiemYet > 0 ? (int)Math.Round((p.GiaNiemYet - p.GiaBan) * 100 / p.GiaNiemYet) : 0;
+            <article class="product-card">
+                <a class="product-picture" href="@Url.Action("ChiTietXe","Bai1",new{id=p.MaXe})"><img src="@(asset)@p.Image" width="480" height="480" alt="@p.TenXe" loading="lazy" /><span class="product-option">Chi tiết →</span></a>
+                <div class="product-info">
+                    <span class="product-brand">VINFAST</span>
+                    <h3><a href="@Url.Action("ChiTietXe","Bai1",new{id=p.MaXe})">@p.TenXe.ToUpperInvariant()</a></h3>
+                    <div class="product-price"><strong>@p.GiaBan.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))₫</strong><div class="compare-row">@if (p.GiaBan < p.GiaNiemYet)
+                    {<del>@p.GiaNiemYet.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))₫</del>}@if (discount > 0)
+                    {<span class="discount-label">-@discount%</span>}</div></div>
+                    <div class="color-thumbnails" aria-label="Chọn màu tại giỏ hàng">@foreach (var color in p.Colors.Take(3))
+                    {<a href="@Url.Action("ChiTietXe","Bai1",new{id=p.MaXe})" title="@color.TenMau"><img src="@(asset)@color.Image" width="30" height="30" alt="@color.TenMau" loading="lazy" /></a>}</div>
+                    <div class="product-promotion"><b>KHUYẾN MÃI - ƯU ĐÃI</b><p>Chọn màu và số lượng theo tồn kho chi nhánh.<br />Giá bán được xác nhận khi đặt hàng.</p></div>
+                    <div class="stock-label">@(p.KhaDung>0?"Đang mở bán":"Tạm hết hàng")<span>@p.KhaDung xe khả dụng</span></div><div class="stock-line" aria-hidden="true"><span></span></div>
+                </div>
+            </article>
+        }
+</div><div class="section-more"><a class="outline-button" href="@Url.Action("Index","Xe")">XEM TẤT CẢ <span>→</span></a></div>
+</section>
 <section class="home-section store-container secondary-heading"><h2 class="section-title centered">DANH MỤC SẢN PHẨM</h2></section>
-<section class="home-section store-container" id="tin-tuc"><div class="section-heading"><h2 class="section-title">TIN TỨC</h2><a class="outline-button" href="https://vinfastgiaiphapviet.vn/tin-tuc" target="_blank" rel="noopener">XEM TẤT CẢ →</a></div><div class="news-grid">
-@{ var news=new[] {new[]{"news-1.jpg","VinFast ra mắt 3 mẫu xe máy điện 2 pin, có thể tháo rời, chạy tới 262km/sạc","10/09/2025","vinfast-ra-mat-3-mau-xe-may-dien-2-pin-co-the-thao-roi-chay-toi-262km-sac"},new[]{"news-2.png","VINFAST BẢO HÀNH CHÍNH HÃNG 6 NĂM CHO XE - 8 NĂM CHO PIN XE MÁY ĐIỆN","15/08/2025","vinfast-bao-hanh-chinh-hang-6-nam-cho-xe-8-nam-cho-pin-xe-may-dien"},new[]{"news-3.jpg","VinFast ra mắt xe máy điện Evo Grand với 2 pin, đi được tới 262 km/lần sạc","24/07/2025","vinfast-ra-mat-xe-may-dien-evo-grand-voi-2-pin-co-the-thao-roi-di-duoc-toi-262-km-lan-sac"},new[]{"news-4.png","Thông Báo Hoàn Điểm Vpoint Cho Khách Hàng","16/06/2025","thong-bao-hoan-diem-vpoint-cho-khach-hang"}}; }
-@foreach(var n in news){<article class="news-card"><a href="https://vinfastgiaiphapviet.vn/@n[3]" target="_blank" rel="noopener"><img src="@(asset)@n[0]" width="390" height="260" alt="@n[1]" loading="lazy" /><h3>@n[1]</h3></a><div class="news-date">▦ @n[2] <span>◷ Tin VinFast</span></div><p>Cập nhật thông tin mới nhất về các dòng xe máy điện và chương trình ưu đãi VinFast.</p><a class="read-more" href="https://vinfastgiaiphapviet.vn/@n[3]" target="_blank" rel="noopener">Đọc tiếp →</a></article>}
-</div></section>
-<section class="policies-strip"><div class="store-container policies-grid">
-@{var policies=new[]{new[]{"Hotline: 0977 013 338","Dịch vụ hỗ trợ bạn 24/7"},new[]{"Quà tặng hấp dẫn","Nhiều ưu đãi khuyến mãi hot"},new[]{"Thu cũ đổi mới","Thủ tục nhanh chóng, dễ dàng"},new[]{"Giá luôn tốt nhất","Sản phẩm chính hãng 100%"}};}
-@for(int i=0;i<policies.Length;i++){<div class="policy"><img src="@(asset)policies_icon_@(i+1).png" width="48" height="48" alt="" loading="lazy" /><div><h3>@policies[i][0]</h3><p>@policies[i][1]</p></div></div>}
-</div></section>
-
-
-
+<section class="home-section store-container" id="tin-tuc">
+    <div class="section-heading"><h2 class="section-title">TIN TỨC</h2></div><div class="news-grid">
+        @{ var news = new[] { new[] { "news-1.jpg", "VinFast ra mắt 3 mẫu xe máy điện 2 pin, có thể tháo rời, chạy tới 262km/sạc", "10/09/2025" }, new[] { "news-2.png", "VINFAST BẢO HÀNH CHÍNH HÃNG 6 NĂM CHO XE - 8 NĂM CHO PIN XE MÁY ĐIỆN", "15/08/2025" }, new[] { "news-3.jpg", "VinFast ra mắt xe máy điện Evo Grand với 2 pin, đi được tới 262 km/lần sạc", "24/07/2025" }, new[] { "news-4.png", "Thông Báo Hoàn Điểm Vpoint Cho Khách Hàng", "16/06/2025" } }; }
+        @foreach (var n in news)
+        {<article class="news-card"><a href="#tin-tuc"><img src="@(asset)@n[0]" width="390" height="260" alt="@n[1]" loading="lazy" /><h3>@n[1]</h3></a><div class="news-date">▦ @n[2] <span>◷ Tin VinFast</span></div><p>Cập nhật thông tin mới nhất về các dòng xe máy điện và chương trình ưu đãi VinFast.</p></article>}
+    </div>
+</section>
+<section class="policies-strip">
+    <div class="store-container policies-grid">
+        @{var policies = new[] { new[] { "Hotline: 0977 013 338", "Dịch vụ hỗ trợ bạn 24/7" }, new[] { "Quà tặng hấp dẫn", "Nhiều ưu đãi khuyến mãi hot" }, new[] { "Thu cũ đổi mới", "Thủ tục nhanh chóng, dễ dàng" }, new[] { "Giá luôn tốt nhất", "Sản phẩm chính hãng 100%" } };}
+        @for (int i = 0; i < policies.Length; i++)
+        {<div class="policy"><img src="@(asset)policies_icon_@(i+1).png" width="48" height="48" alt="" loading="lazy" /><div><h3>@policies[i][0]</h3><p>@policies[i][1]</p></div></div>}
+    </div>
+</section>

@@ -18,7 +18,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay
                 url: "Xe/{slug}",
                 defaults: new { controller = "Bai1", action = "ChiTietXe" },
                 namespaces: new[] { "LapTrinhWeb_QuanLiBanXeMay.Controllers" }
-            );
+            );  
 
             // Auth is a controller namespace folder, not an MVC Area.
             routes.MapRoute(

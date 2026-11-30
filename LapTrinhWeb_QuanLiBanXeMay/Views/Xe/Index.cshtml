@@ -41,59 +41,88 @@
         .xe-pic:hover .xe-img-hover {
             opacity: 1;
         }
+
+    .xe-list .product-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .xe-list .product-card {
+        min-width: 0;
+    }
+
+    .xe-list .product-picture img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        object-fit: contain;
+    }
+
+    @@media (min-width: 768px) {
+        .xe-list .product-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+    }
 </style>
 
-<div class="container py-4">
+<div class="xe-list py-4">
     <h1 class="h2 mb-4">@Model.TieuDe</h1>
 
-    <form method="get" action="@Url.Action("Index", "Xe")">
+    <form id="form-loc" method="get" action="@Url.Action("Index", "Xe")">
         <div class="row g-4">
 
             <!-- Cột bộ lọc -->
             <div class="col-lg-3">
-                <div class="card mb-3">
-                    <div class="card-header fw-bold">LOẠI XE</div>
-                    <div class="card-body">
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="loaiXeId" value="" id="loai-0" @(Model.MaLoaiXe == null ? "checked" : "")>
-                            <label class="form-check-label" for="loai-0">Tất cả</label>
+                <button type="button" id="btn-loc" class="btn btn-outline-primary w-100 d-lg-none mb-3" aria-controls="bo-loc" aria-expanded="false">
+                    Bộ lọc
+                </button>
+                <div id="bo-loc" class="d-none d-lg-block">
+                    <div class="card mb-3">
+                        <div class="card-header fw-bold">LOẠI XE</div>
+                        <div class="card-body">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="loaiXeId" value="" id="loai-0" @(Model.MaLoaiXe == null ? "checked" : "")>
+                                <label class="form-check-label" for="loai-0">Tất cả</label>
+                            </div>
+                            @foreach (var l in Model.LoaiXes)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="loaiXeId" value="@l.MaLoaiXe" id="loai-@l.MaLoaiXe" @(Model.MaLoaiXe == l.MaLoaiXe ? "checked" : "")>
+                                    <label class="form-check-label" for="loai-@l.MaLoaiXe">@l.TenLoaiXe</label>
+                                </div>
+                            }
                         </div>
-                        @foreach (var l in Model.LoaiXes)
-                        {
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="loaiXeId" value="@l.MaLoaiXe" id="loai-@l.MaLoaiXe" @(Model.MaLoaiXe == l.MaLoaiXe ? "checked" : "")>
-                                <label class="form-check-label" for="loai-@l.MaLoaiXe">@l.TenLoaiXe</label>
-                            </div>
-                        }
                     </div>
-                </div>
 
-                <div class="card mb-3">
-                    <div class="card-header fw-bold">MỨC GIÁ</div>
-                    <div class="card-body">
-                        @for (int i = 0; i < nhanGia.Length; i++)
-                        {
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="mucGia" value="@i" id="gia-@i" @(Model.MucGia.Contains(i) ? "checked" : "")>
-                                <label class="form-check-label" for="gia-@i">@nhanGia[i]</label>
-                            </div>
-                        }
+                    <div class="card mb-3">
+                        <div class="card-header fw-bold">MỨC GIÁ</div>
+                        <div class="card-body">
+                            @for (int i = 0; i < nhanGia.Length; i++)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="mucGia" value="@i" id="gia-@i" @(Model.MucGia.Contains(i) ? "checked" : "")>
+                                    <label class="form-check-label" for="gia-@i">@nhanGia[i]</label>
+                                </div>
+                            }
+                        </div>
                     </div>
-                </div>
 
-                <div class="d-grid gap-2">
-                    <button type="submit" class="btn btn-primary">Lọc</button>
-                    <a class="btn btn-outline-secondary" href="@Url.Action("Index", "Xe")">Xoá bộ lọc</a>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">Lọc</button>
+                        <a class="btn btn-outline-secondary" href="@Url.Action("Index", "Xe")">Xoá bộ lọc</a>
+                    </div>
                 </div>
             </div>
 
             <!-- Cột sản phẩm -->
             <div class="col-lg-9">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
                     <span class="text-secondary">@Model.TongSo sản phẩm</span>
                     <div class="d-flex align-items-center">
                         <label for="sapXep" class="me-2">Sắp xếp:</label>
-                        <select id="sapXep" name="sapXep" class="form-select w-auto" onchange="this.form.submit()">
+                        <select id="sapXep" name="sapXep" class="form-select w-auto">
                             <option value="" @(string.IsNullOrEmpty(Model.SapXep) ? "selected" : "")>Mặc định</option>
                             <option value="ten_az" @(Model.SapXep == "ten_az" ? "selected" : "")>Tên A → Z</option>
                             <option value="ten_za" @(Model.SapXep == "ten_za" ? "selected" : "")>Tên Z → A</option>
@@ -144,7 +173,7 @@
                 @if (Model.TongTrang > 1)
                 {
                     <nav class="mt-4" aria-label="Phân trang">
-                        <ul class="pagination justify-content-end">
+                        <ul class="pagination flex-wrap justify-content-end">
                             <li class="page-item @(Model.Trang == 1 ? "disabled" : "")">
                                 <a class="page-link" href="@linkTrang(Model.Trang - 1)">&laquo;</a>
                             </li>
@@ -163,4 +192,25 @@
             </div>
         </div>
     </form>
+
+    <script>
+                (function () {
+                    const form = document.forms.namedItem('form-loc');
+                    const sapXep = document.getElementById('sapXep');
+                    if (form && sapXep) {
+                        sapXep.addEventListener('change', function () {
+                            form.submit();
+                        });
+                    }
+
+                    const btnLoc = document.getElementById('btn-loc');
+                    const boLoc = document.getElementById('bo-loc');
+                    if (btnLoc && boLoc) {
+                        btnLoc.addEventListener('click', function () {
+                            const an = boLoc.classList.toggle('d-none');
+                            btnLoc.setAttribute('aria-expanded', String(!an));
+                        });
+                    }
+                })();
+    </script>
 </div>

@@ -8,14 +8,7 @@
         : Url.Content(path.StartsWith("~/") ? path : "~/" + path.TrimStart('/'));
 }
 
-<div class="container py-4">
-    <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Bai1")">Trang chủ</a></li>
-            <li class="breadcrumb-item active" aria-current="page">@Model.TenXe</li>
-        </ol>
-    </nav>
-
+<div class="py-4">
     <div class="row g-4 g-lg-5">
         <div class="col-lg-6">
             <img id="vehicle-main-image" class="img-fluid w-100 rounded-3 border" src="@imageUrl(Model.AnhChinh)" alt="@Model.TenXe" />
@@ -49,22 +42,22 @@
                 {
                     @Html.AntiForgeryToken()
                     <div class="d-flex flex-wrap gap-3" role="radiogroup" aria-label="Chọn màu xe">
-                    @for (int i = 0; i < Model.MauSac.Count; i++)
-                    {
-                        var color = Model.MauSac[i];
-                        <label class="border rounded p-2 text-center" style="cursor:pointer;min-width:120px">
-                            <input type="radio" name="maBienThe" value="@color.MaBienThe" data-vehicle-color="true" data-image-url="@imageUrl(color.HinhAnh)" data-color-name="@color.TenMau" required="required" @(i == 0 ? "checked=\"checked\"" : "") />
-                            @if (!string.IsNullOrWhiteSpace(color.HinhAnh))
-                            {
-                                <img src="@imageUrl(color.HinhAnh)" alt="@color.TenMau" width="96" height="72" class="d-block object-fit-contain mb-1" />
-                            }
-                            else
-                            {
-                                <span class="d-block rounded-circle mx-auto mb-2 border" style="width:32px;height:32px;background-color:@color.MaHex"></span>
-                            }
-                            <span>@color.TenMau</span>
-                        </label>
-                    }
+                        @for (int i = 0; i < Model.MauSac.Count; i++)
+                        {
+                            var color = Model.MauSac[i];
+                            <label class="border rounded p-2 text-center" style="cursor:pointer;min-width:120px">
+                                <input type="radio" name="maBienThe" value="@color.MaBienThe" data-vehicle-color="true" data-image-url="@imageUrl(color.HinhAnh)" data-color-name="@color.TenMau" required="required" @(i == 0 ? "checked=\"checked\"" : "") />
+                                @if (!string.IsNullOrWhiteSpace(color.HinhAnh))
+                                {
+                                    <img src="@imageUrl(color.HinhAnh)" alt="@color.TenMau" width="96" height="72" class="d-block object-fit-contain mb-1" />
+                                }
+                                else
+                                {
+                                    <span class="d-block rounded-circle mx-auto mb-2 border" style="width:32px;height:32px;background-color:@color.MaHex"></span>
+                                }
+                                <span>@color.TenMau</span>
+                            </label>
+                        }
                     </div>
                     <div class="d-flex flex-wrap align-items-end gap-3 mt-3">
                         <div>
@@ -112,7 +105,8 @@
                             <div class="card-body">
                                 <h3 class="h6 card-title">@item.TenXe</h3>
                                 <strong class="text-danger">@item.GiaBan.ToString("N0", culture) ₫</strong>
-                                @if (item.GiaBan < item.GiaNiemYet) { <del class="d-block small text-secondary">@item.GiaNiemYet.ToString("N0", culture) ₫</del> }
+                                @if (item.GiaBan < item.GiaNiemYet)
+                                {<del class="d-block small text-secondary">@item.GiaNiemYet.ToString("N0", culture) ₫</del>}
                             </div>
                         </a>
                     </div>
