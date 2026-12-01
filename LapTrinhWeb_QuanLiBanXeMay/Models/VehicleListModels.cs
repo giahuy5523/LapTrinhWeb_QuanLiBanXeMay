@@ -8,6 +8,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
     public class VehicleListItem
     {
         public int MaXe { get; set; }
+        public string Slug { get; set; }
         public string TenXe { get; set; }
         public decimal GiaNiemYet { get; set; }
         public decimal GiaBan { get; set; }

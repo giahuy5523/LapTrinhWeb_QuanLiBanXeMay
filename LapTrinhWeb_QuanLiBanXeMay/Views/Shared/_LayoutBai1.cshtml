@@ -1,48 +1,119 @@
-﻿@{ var home = string.Equals(Convert.ToString(ViewContext.RouteData.Values["action"]), "Index", StringComparison.OrdinalIgnoreCase); var asset = Url.Content("~/Content/Reference/"); }
-<!DOCTYPE html><html lang="vi"><head>
-<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>@ViewBag.Title · VinFast Giải Pháp Việt</title>
-<link rel="preload" href="@(asset)bevietnampro-regular.woff" as="font" type="font/woff" crossorigin />
-<link rel="stylesheet" href="@Url.Content("~/Content/bootstrap.min.css")" /><link rel="stylesheet" href="@(Url.Content("~/Content/Bai1.css") + "?v=" + System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/Bai1.css")).Ticks)" />
-</head><body class="@(home ? "home-page" : "inner-page")">
-<a class="skip-link" href="#main-content">Đến nội dung</a>
-<header class="site-header"><div class="store-container header-row">
-<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu" aria-label="Mở menu"><span></span><span></span><span></span></button>
-<a class="brand" href="@Url.Action("Index", "Bai1")"><img src="@(asset)logo.png" width="160" height="60" alt="VinFast Giải Pháp Việt" /></a>
-@Html.Partial("_MenuBai1")
-<div class="header-tools"><a class="live-button" href="https://vinfastgiaiphapviet.vn/" target="_blank" rel="noopener"><i></i> Live</a><a class="icon-button" href="@Url.Action("Search", "Bai1")" aria-label="Tìm kiếm xe"><img src="@(asset)icon-search.png" alt="" /></a>
-<div class="account-menu">
-    <a class="icon-button" href="@Url.Action("DonHang", "Bai1")" aria-label="Tài khoản và đơn hàng"><img src="@(asset)icon-account.png" alt="" /></a>
-    <div class="nav-submenu">
-        <a href="@Url.Action("DonHang", "Bai1")">Đơn hàng của tôi</a>
-        @if (ViewBag.GiaHuyRole == "NhanVien" || ViewBag.GiaHuyRole == "QuanTriVien")
-        {
-            <a href="@Url.Action("DoanhThu", "Bai1")">Thống kê doanh thu</a>
-        }
-        @if (Session["MaNguoiDung"] != null)
-        {
-            using (Html.BeginRouteForm("AuthAccount", new { action = "Logout" }, FormMethod.Post))
-            {
-                @Html.AntiForgeryToken()
-                <button class="logout-button" type="submit">Đăng xuất</button>
-            }
-        }
-        else
-        {
-            <a href="@Url.RouteUrl("AuthAccount", new { action = "Login" })">Đăng nhập</a>
-        }
-    </div>
-</div>
-@Html.Partial("_GioHangBai1")</div>
-</div></header>
-@if (!home) {<div class="breadcrumb-strip"><div class="store-container"><a href="@Url.Action("Index", "Bai1")">Trang chủ</a><span>/</span><span>@ViewBag.Title</span></div></div>}
-<main id="main-content" class="@(home ? "home-content" : "store-container transaction-content")">@if (TempData["Error"] != null) {<div class="alert alert-danger" role="alert">@TempData["Error"]</div>}@if (TempData["Success"] != null) {<div class="alert alert-success" role="status">@TempData["Success"]</div>}@RenderBody()</main>
-<footer class="site-footer" id="lien-he"><div class="store-container footer-grid">
-<section><h2>CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ GIẢI PHÁP VIỆT ZOZ</h2><p>Hệ thống đại lý 3S cung cấp xe máy điện VinFast, pin, thiết bị sạc và phụ kiện chính hãng.</p><p>Mã số thuế: 0313848895</p><p>Địa chỉ: Số 20-E3 Đường DN4-1, Phường Đông Hưng Thuận, Tp Hồ Chí Minh.</p><p>Số điện thoại: <a href="tel:0977013338">0977 013 338</a></p><p>Email: <a href="mailto:support@vinfastgiaiphapviet.vn">support@vinfastgiaiphapviet.vn</a></p><small>Copyrights © 2025 Bản quyền thuộc về VinFast Giải Pháp Việt</small></section>
-<section><h2>CHÍNH SÁCH</h2>@foreach (var policy in new[] { new[] { "bao-hanh", "Bảo Hành" }, new[] { "doi-tra", "Đổi Trả" }, new[] { "mua-hang", "Mua Hàng" }, new[] { "bao-mat", "Bảo Mật" }, new[] { "xu-ly-khieu-nai", "Xử Lý Khiếu Nại" } }) {<a class="footer-link" href="https://vinfastgiaiphapviet.vn/chinh-sach-@policy[0]" target="_blank" rel="noopener">Chính Sách @policy[1]</a>}</section>
-<section><h2>ĐĂNG KÝ NHẬN TIN</h2><p>Bạn muốn nhận khuyến mãi đặc biệt? Đăng ký ngay.</p><a class="newsletter-link" href="https://vinfastgiaiphapviet.vn/" target="_blank" rel="noopener"><span>Nhập địa chỉ email</span><b>Đăng ký →</b></a><div class="social-links"><a href="https://www.facebook.com/vinfastgiaiphapviet11/" target="_blank" rel="noopener" aria-label="Facebook">f</a><a href="https://zalo.me/738857523198029110" target="_blank" rel="noopener" aria-label="Zalo">Zalo</a><a href="https://www.youtube.com/%40VFGi%E1%BA%A3iPh%C3%A1pVi%E1%BB%87t" target="_blank" rel="noopener" aria-label="YouTube">▶</a><a href="https://www.tiktok.com/%40vinfastgpv" target="_blank" rel="noopener" aria-label="TikTok">♪</a></div></section>
-</div></footer>
-<aside class="floating-contact" aria-label="Liên hệ"><a class="contact-phone" href="tel:0977013338" aria-label="Gọi điện"><img src="@(asset)addthis-phone.svg" width="44" height="44" alt="" /></a><a class="contact-zalo" href="https://zalo.me/738857523198029110" target="_blank" rel="noopener" aria-label="Liên hệ Zalo"><img src="@(asset)addthis-zalo.svg" width="44" height="44" alt="" /></a><a class="contact-messenger" href="https://m.me/vinfastgiaiphapviet11" target="_blank" rel="noopener" aria-label="Liên hệ Messenger"><img src="@(asset)addthis-messenger.svg" width="44" height="44" alt="" /></a></aside>
-<script src="@(Url.Content("~/Scripts/Bai1.js") + "?v=" + System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/Bai1.js")).Ticks)" defer></script>@RenderSection("scripts", required:false)</body></html>
+﻿@{
+    var controllerName = Convert.ToString(ViewContext.RouteData.Values["controller"]);
+    var actionName = Convert.ToString(ViewContext.RouteData.Values["action"]);
+    // Chỉ Bai1/Index là trang chủ. Xe/Index cũng có action "Index" nên trước đây bị nhận nhầm.
+    var home = string.Equals(controllerName, "Bai1", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(actionName, "Index", StringComparison.OrdinalIgnoreCase);
+    var showProductCrumb = string.Equals(actionName, "ChiTietXe", StringComparison.OrdinalIgnoreCase)
+        || (string.Equals(controllerName, "Xe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(Request.QueryString["loaiXeId"]));
+    var asset = Url.Content("~/Content/Reference/");
 
-
-
+    // ===== THÔNG TIN CỬA HÀNG: cả nhóm thống nhất rồi sửa tại đây =====
+    var shopName = "VinFast Giải Pháp Việt";
+    var shopCompany = "CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ GIẢI PHÁP VIỆT ZOZ";
+    var shopIntro = "Hệ thống đại lý 3S cung cấp xe máy điện VinFast, pin, thiết bị sạc và phụ kiện chính hãng.";
+    var shopTax = "0313848895";
+    var shopAddress = "Số 20-E3 Đường DN4-1, Phường Đông Hưng Thuận, Tp Hồ Chí Minh.";
+    var shopPhone = "0977 013 338";
+    var shopPhoneRaw = "0977013338";
+    var shopEmail = "support@vinfastgiaiphapviet.vn";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title · @shopName</title>
+    <link rel="preload" href="@(asset)bevietnampro-regular.woff" as="font" type="font/woff" crossorigin />
+    <link rel="stylesheet" href="@Url.Content("~/Content/bootstrap.min.css")" />
+    <link rel="stylesheet" href="@(Url.Content("~/Content/Bai1.css") + "?v=" + System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/Bai1.css")).Ticks)" />
+</head>
+<body class="@(home ? "home-page" : "inner-page")">
+    <a class="skip-link" href="#main-content">Đến nội dung</a>
+    <header class="site-header">
+        <div class="store-container header-row">
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu" aria-label="Mở menu"><span></span><span></span><span></span></button>
+            <a class="brand" href="@Url.Action("Index", "Bai1")"><img src="@(asset)logo.png" width="160" height="60" alt="@shopName" /></a>
+            @Html.Partial("_MenuBai1")
+            <div class="header-tools">
+                <a class="icon-button" href="@Url.Action("Search", "Bai1")" aria-label="Tìm kiếm xe"><img src="@(asset)icon-search.png" alt="" /></a>
+                <div class="account-menu">
+                    <a class="icon-button" href="@Url.Action("DonHang", "Bai1")" aria-label="Tài khoản và đơn hàng"><img src="@(asset)icon-account.png" alt="" /></a>
+                    <div class="nav-submenu">
+                        <a href="@Url.Action("DonHang", "Bai1")">Đơn hàng của tôi</a>
+                        @if (ViewBag.GiaHuyRole == "NhanVien" || ViewBag.GiaHuyRole == "QuanTriVien")
+                        {
+                            <a href="@Url.Action("DoanhThu", "Bai1")">Thống kê doanh thu</a>
+                        }
+                        @if (Session["MaNguoiDung"] != null)
+                        {
+                            using (Html.BeginRouteForm("AuthAccount", new { action = "Logout" }, FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button class="logout-button" type="submit">Đăng xuất</button>
+                            }
+                        }
+                        else
+                        {
+                            <a href="@Url.RouteUrl("AuthAccount", new { action = "Login" })">Đăng nhập</a>
+                        }
+                    </div>
+                </div>
+                @Html.Partial("_GioHangBai1")
+            </div>
+        </div>
+    </header>
+    @if (!home)
+    {
+        <div class="breadcrumb-strip">
+            <div class="store-container">
+                <a href="@Url.Action("Index", "Bai1")">Trang chủ</a><span>/</span>
+                @if (showProductCrumb)
+                {
+                    <a href="@Url.Action("Index", "Xe")">Sản phẩm</a><span>/</span>
+                }
+                <span>@ViewBag.Title</span>
+            </div>
+        </div>
+    }
+    <main id="main-content" class="@(home ? "home-content" : "store-container transaction-content")">
+        @if (TempData["Error"] != null)
+        {<div class="alert alert-danger" role="alert">@TempData["Error"]</div>}
+        @if (TempData["Success"] != null)
+        {<div class="alert alert-success" role="status">@TempData["Success"]</div>}
+        @RenderBody()
+    </main>
+    <footer class="site-footer" id="lien-he">
+        <div class="store-container footer-grid">
+            <section>
+                <h2>@shopCompany</h2>
+                <p>@shopIntro</p>
+                <p>Mã số thuế: @shopTax</p>
+                <p>Địa chỉ: @shopAddress</p>
+                <p>Số điện thoại: <a href="tel:@shopPhoneRaw">@shopPhone</a></p>
+                <p>Email: <a href="mailto:@shopEmail">@shopEmail</a></p>
+                <small>© @DateTime.Now.Year @shopName</small>
+            </section>
+            <section>
+                <h2>CHÍNH SÁCH</h2>
+                @foreach (var policy in new[] { "Bảo Hành", "Đổi Trả", "Mua Hàng", "Bảo Mật", "Xử Lý Khiếu Nại" })
+                {
+                    <span class="footer-link">Chính Sách @policy</span>
+                }
+            </section>
+            <section>
+                <h2>LIÊN KẾT NHANH</h2>
+                <a class="footer-link" href="@Url.Action("Index", "Bai1")">Trang chủ</a>
+                <a class="footer-link" href="@Url.Action("Index", "Xe")">Tất cả sản phẩm</a>
+                <a class="footer-link" href="@Url.Action("Search", "Bai1")">Tìm kiếm xe</a>
+                <a class="footer-link" href="@Url.Action("DonHang", "Bai1")">Đơn hàng của tôi</a>
+            </section>
+        </div>
+    </footer>
+    <aside class="floating-contact" aria-label="Liên hệ">
+        <a class="contact-phone" href="tel:@shopPhoneRaw" aria-label="Gọi điện"><img src="@(asset)addthis-phone.svg" width="44" height="44" alt="" /></a>
+    </aside>
+    <script src="@(Url.Content("~/Scripts/Bai1.js") + "?v=" + System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Scripts/Bai1.js")).Ticks)" defer></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

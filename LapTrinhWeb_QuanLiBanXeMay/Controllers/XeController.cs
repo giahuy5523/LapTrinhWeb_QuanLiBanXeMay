@@ -54,7 +54,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             if (loaiXeId.HasValue)
                 query = query.Where(x => x.MaLoaiXe == loaiXeId.Value);
 
-            var rows = query.Select(x => new { x.MaXe, x.TenXe, x.GiaNiemYet, x.NoiBat }).ToList();
+            var rows = query.Select(x => new { x.MaXe, x.Slug, x.TenXe, x.GiaNiemYet, x.NoiBat }).ToList();
             var ids = rows.Select(r => r.MaXe).ToList();
 
             // Giá bán hiện tại (đã trừ khuyến mãi đang chạy) lấy từ view v_GiaXeHienTai
@@ -64,6 +64,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             var items = rows.Select(r => new VehicleListItem
             {
                 MaXe = r.MaXe,
+                Slug = r.Slug,
                 TenXe = r.TenXe,
                 GiaNiemYet = r.GiaNiemYet,
                 GiaBan = prices.ContainsKey(r.MaXe) && prices[r.MaXe].HasValue ? prices[r.MaXe].Value : r.GiaNiemYet,

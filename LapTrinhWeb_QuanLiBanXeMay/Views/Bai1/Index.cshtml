@@ -39,10 +39,13 @@ var discount = p.GiaNiemYet > 0 ? (int)Math.Round((p.GiaNiemYet - p.GiaBan) * 10
 </article>
 }</div><div class="section-more"><a class="outline-button" href="@Url.Action("Index","Xe")">XEM TẤT CẢ <span>→</span></a></div></section>
 
-<section class="home-section store-container" id="tin-tuc"><div class="section-heading"><h2 class="section-title">TIN TỨC</h2><a class="outline-button" href="https://vinfastgiaiphapviet.vn/tin-tuc" target="_blank" rel="noopener">XEM TẤT CẢ →</a></div><div class="news-grid">
-@{ var news=new[] {new[]{"news-1.jpg","VinFast ra mắt 3 mẫu xe máy điện 2 pin, có thể tháo rời, chạy tới 262km/sạc","10/09/2025","vinfast-ra-mat-3-mau-xe-may-dien-2-pin-co-the-thao-roi-chay-toi-262km-sac"},new[]{"news-2.png","VINFAST BẢO HÀNH CHÍNH HÃNG 6 NĂM CHO XE - 8 NĂM CHO PIN XE MÁY ĐIỆN","15/08/2025","vinfast-bao-hanh-chinh-hang-6-nam-cho-xe-8-nam-cho-pin-xe-may-dien"},new[]{"news-3.jpg","VinFast ra mắt xe máy điện Evo Grand với 2 pin, đi được tới 262 km/lần sạc","24/07/2025","vinfast-ra-mat-xe-may-dien-evo-grand-voi-2-pin-co-the-thao-roi-di-duoc-toi-262-km-lan-sac"},new[]{"news-4.png","Thông Báo Hoàn Điểm Vpoint Cho Khách Hàng","16/06/2025","thong-bao-hoan-diem-vpoint-cho-khach-hang"}}; }
-@foreach(var n in news){<article class="news-card"><a href="https://vinfastgiaiphapviet.vn/@n[3]" target="_blank" rel="noopener"><img src="@(asset)@n[0]" width="390" height="260" alt="@n[1]" loading="lazy" /><h3>@n[1]</h3></a><div class="news-date">▦ @n[2] <span>◷ Tin VinFast</span></div><p>Cập nhật thông tin mới nhất về các dòng xe máy điện và chương trình ưu đãi VinFast.</p><a class="read-more" href="https://vinfastgiaiphapviet.vn/@n[3]" target="_blank" rel="noopener">Đọc tiếp →</a></article>}
-</div></section>
+<section class="home-section store-container" id="tin-tuc">
+    <div class="section-heading"><h2 class="section-title">TIN TỨC</h2></div><div class="news-grid">
+        @{ var news = new[] { new[] { "news-1.jpg", "VinFast ra mắt 3 mẫu xe máy điện 2 pin, có thể tháo rời, chạy tới 262km/sạc", "10/09/2025" }, new[] { "news-2.png", "VINFAST BẢO HÀNH CHÍNH HÃNG 6 NĂM CHO XE - 8 NĂM CHO PIN XE MÁY ĐIỆN", "15/08/2025" }, new[] { "news-3.jpg", "VinFast ra mắt xe máy điện Evo Grand với 2 pin, đi được tới 262 km/lần sạc", "24/07/2025" }, new[] { "news-4.png", "Thông Báo Hoàn Điểm Vpoint Cho Khách Hàng", "16/06/2025" } }; }
+        @foreach (var n in news)
+        {<article class="news-card"><img src="@(asset)@n[0]" width="390" height="260" alt="@n[1]" loading="lazy" /><h3>@n[1]</h3><div class="news-date">▦ @n[2] <span>◷ Tin VinFast</span></div><p>Cập nhật thông tin mới nhất về các dòng xe máy điện và chương trình ưu đãi VinFast.</p></article>}
+    </div>
+</section>
 <section class="policies-strip"><div class="store-container policies-grid">
 @{var policies=new[]{new[]{"Hotline: 0977 013 338","Dịch vụ hỗ trợ bạn 24/7"},new[]{"Quà tặng hấp dẫn","Nhiều ưu đãi khuyến mãi hot"},new[]{"Thu cũ đổi mới","Thủ tục nhanh chóng, dễ dàng"},new[]{"Giá luôn tốt nhất","Sản phẩm chính hãng 100%"}};}
 @for(int i=0;i<policies.Length;i++){<div class="policy"><img src="@(asset)policies_icon_@(i+1).png" width="48" height="48" alt="" loading="lazy" /><div><h3>@policies[i][0]</h3><p>@policies[i][1]</p></div></div>}
