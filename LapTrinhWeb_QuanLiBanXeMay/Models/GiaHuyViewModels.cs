@@ -18,7 +18,15 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
     public class VehicleSearchPage
     {
         public string Keyword { get; set; }
+        public int? CategoryId { get; set; }
+        public string PriceBand { get; set; }
+        public List<SearchCategory> Categories { get; set; }
         public List<HomeProduct> Results { get; set; }
+    }
+    public class SearchCategory
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
     }
     public class HomeColor
     {

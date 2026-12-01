@@ -127,7 +127,8 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 ThongSo = vehicle.ThongSo,
                 HoatDong = vehicle.HoatDong,
                 NoiBat = vehicle.NoiBat,
-                ExistingImage = image
+                ExistingImage = image,
+                ColorImages = PrepareColorImages(id)
             };
             return View("Form", PrepareForm(model));
         }
@@ -139,21 +140,37 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             if (vehicle == null) return HttpNotFound();
             model.MaXe = id;
             ValidateCategory(model);
+            ValidateColorVariants(id, model);
             if (!ModelState.IsValid)
             {
                 model.ExistingImage = db.AnhXe.Where(a => a.MaXe == id && a.AnhChinh)
                     .Select(a => a.DuongDan).FirstOrDefault();
+                model.ColorImages = PrepareColorImages(id);
                 return View("Form", PrepareForm(model));
             }
 
             string newImagePath = SaveUploadedImage(model.ImageFile);
+            var newColorImages = new System.Collections.Generic.List<Tuple<int, string>>();
+            for (int i = 0; model.ColorImages != null && i < model.ColorImages.Count; i++)
+            {
+                var colorImage = model.ColorImages[i];
+                if (colorImage.ImageFile == null) continue;
+                string uploadedPath = SaveUploadedImage(colorImage.ImageFile, "ColorImages[" + i + "].ImageFile");
+                if (!string.IsNullOrEmpty(uploadedPath))
+                    newColorImages.Add(Tuple.Create(colorImage.MaBienThe, uploadedPath));
+            }
             if (!ModelState.IsValid)
             {
+                DeleteManagedImage(newImagePath);
+                foreach (var uploaded in newColorImages) DeleteManagedImage(uploaded.Item2);
                 model.ExistingImage = db.AnhXe.Where(a => a.MaXe == id && a.AnhChinh)
                     .Select(a => a.DuongDan).FirstOrDefault();
+                model.ColorImages = PrepareColorImages(id);
                 return View("Form", PrepareForm(model));
             }
 
+            var previousColorImagePaths = new System.Collections.Generic.List<string>();
+            string previousImagePath = null;
             try
             {
                 vehicle.MaLoaiXe = model.MaLoaiXe.Value;
@@ -166,7 +183,6 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 vehicle.HoatDong = model.HoatDong;
                 vehicle.NoiBat = model.NoiBat;
 
-                string previousImagePath = null;
                 if (!string.IsNullOrEmpty(newImagePath))
                 {
                     var mainImage = db.AnhXe.FirstOrDefault(a => a.MaXe == id && a.AnhChinh);
@@ -179,17 +195,41 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                     }
                 }
 
+                foreach (var uploaded in newColorImages)
+                {
+                    var colorImage = db.AnhXe.FirstOrDefault(a => a.MaXe == id && a.MaBienThe == uploaded.Item1);
+                    if (colorImage == null)
+                    {
+                        db.AnhXe.Add(new AnhXe
+                        {
+                            MaXe = id,
+                            MaBienThe = uploaded.Item1,
+                            DuongDan = uploaded.Item2,
+                            AnhChinh = false,
+                            ThuTu = 1
+                        });
+                    }
+                    else
+                    {
+                        previousColorImagePaths.Add(colorImage.DuongDan);
+                        colorImage.DuongDan = uploaded.Item2;
+                    }
+                }
+
                 db.SaveChanges();
-                if (!string.Equals(previousImagePath, newImagePath, StringComparison.OrdinalIgnoreCase))
-                    DeleteManagedImage(previousImagePath);
-                TempData["Success"] = "Đã cập nhật thông tin xe.";
-                return RedirectToAction("Index");
             }
             catch
             {
                 DeleteManagedImage(newImagePath);
+                foreach (var uploaded in newColorImages) DeleteManagedImage(uploaded.Item2);
                 throw;
             }
+
+            if (!string.Equals(previousImagePath, newImagePath, StringComparison.OrdinalIgnoreCase))
+                DeleteManagedImage(previousImagePath);
+            foreach (string previousPath in previousColorImagePaths) DeleteManagedImage(previousPath);
+            TempData["Success"] = "Đã cập nhật thông tin xe.";
+            return RedirectToAction("Index");
         }
 
         [HttpGet]
@@ -262,6 +302,42 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 ModelState.AddModelError("MaLoaiXe", "Vui lòng chọn loại xe hợp lệ.");
         }
 
+        private void ValidateColorVariants(int vehicleId, AdminVehicleFormViewModel model)
+        {
+            var submittedVariants = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; model.ColorImages != null && i < model.ColorImages.Count; i++)
+            {
+                int variantId = model.ColorImages[i].MaBienThe;
+                if (!submittedVariants.Add(variantId))
+                {
+                    ModelState.AddModelError("ColorImages[" + i + "].MaBienThe", "Biến thể màu bị lặp.");
+                    continue;
+                }
+                if (!db.BienTheXe.Any(x => x.MaXe == vehicleId && x.MaBienThe == variantId && x.HoatDong))
+                    ModelState.AddModelError("ColorImages[" + i + "].MaBienThe", "Biến thể màu không thuộc xe này.");
+            }
+        }
+
+        private System.Collections.Generic.IList<AdminVehicleColorImageViewModel> PrepareColorImages(int vehicleId)
+        {
+            var variants = db.BienTheXe.Where(x => x.MaXe == vehicleId && x.HoatDong)
+                .OrderBy(x => x.MaBienThe)
+                .Select(x => new { x.MaBienThe, x.MauSac.TenMau })
+                .ToList();
+            var variantIds = variants.Select(x => x.MaBienThe).ToList();
+            var images = db.AnhXe.Where(x => x.MaXe == vehicleId && x.MaBienThe.HasValue && variantIds.Contains(x.MaBienThe.Value))
+                .OrderBy(x => x.ThuTu).ToList()
+                .GroupBy(x => x.MaBienThe.Value)
+                .ToDictionary(x => x.Key, x => x.First().DuongDan);
+
+            return variants.Select(x => new AdminVehicleColorImageViewModel
+            {
+                MaBienThe = x.MaBienThe,
+                TenMau = x.TenMau,
+                ExistingImage = images.ContainsKey(x.MaBienThe) ? images[x.MaBienThe] : null
+            }).ToList();
+        }
+
         private AdminVehicleFormViewModel PrepareForm(AdminVehicleFormViewModel model)
         {
             var categories = db.LoaiXe
@@ -277,19 +353,19 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             return model;
         }
 
-        private string SaveUploadedImage(HttpPostedFileBase file)
+        private string SaveUploadedImage(HttpPostedFileBase file, string modelKey = "ImageFile")
         {
             if (file == null) return null;
             if (file.ContentLength <= 0)
             {
-                ModelState.AddModelError("ImageFile", "Tệp ảnh không được để trống.");
+                ModelState.AddModelError(modelKey, "Tệp ảnh không được để trống.");
                 return null;
             }
             string extension = Path.GetExtension(file.FileName);
             string[] allowed = { ".jpg", ".jpeg", ".png", ".webp" };
             if (file.ContentLength > MaxImageBytes || !allowed.Contains(extension, StringComparer.OrdinalIgnoreCase) || !IsValidImageContent(file))
             {
-                ModelState.AddModelError("ImageFile", "Tệp không phải ảnh JPG, PNG hoặc WebP hợp lệ, hoặc dung lượng vượt quá 5 MB.");
+                ModelState.AddModelError(modelKey, "Tệp không phải ảnh JPG, PNG hoặc WebP hợp lệ, hoặc dung lượng vượt quá 5 MB.");
                 return null;
             }
 

@@ -8,7 +8,7 @@
         : Url.Content(path.StartsWith("~/") ? path : "~/" + path.TrimStart('/'));
 }
 
-<div class="container py-4">
+<div class="container py-4 product-detail-page">
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="@Url.Action("Index", "Bai1")">Trang chủ</a></li>
@@ -16,9 +16,9 @@
         </ol>
     </nav>
 
-    <div class="row g-4 g-lg-5">
-        <div class="col-lg-6">
-            <img id="vehicle-main-image" class="img-fluid w-100 rounded-3 border" src="@imageUrl(Model.AnhChinh)" alt="@Model.TenXe" />
+    <div class="row g-4 g-xl-4 product-detail-grid">
+        <div class="col-lg-6 product-detail-gallery">
+            <div class="product-main-photo"><img id="vehicle-main-image" class="img-fluid w-100 rounded-3 border" src="@imageUrl(Model.AnhChinh)" alt="@Model.TenXe" /></div>
             @if (Model.MauSac != null && Model.MauSac.Any(m => !string.IsNullOrWhiteSpace(m.HinhAnh)))
             {
                 <div class="row row-cols-3 g-2 mt-2">
@@ -30,7 +30,7 @@
             }
         </div>
 
-        <div class="col-lg-6">
+        <div class="col-lg-6 product-detail-summary">
             <p class="text-secondary mb-1">@Model.ThuongHieu</p>
             <h1 class="h2 fw-bold">@Model.TenXe</h1>
             <div class="d-flex align-items-baseline gap-3 my-3">

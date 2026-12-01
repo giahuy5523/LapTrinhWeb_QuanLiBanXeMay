@@ -68,6 +68,15 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
 
         public string ExistingImage { get; set; }
         public IEnumerable<SelectListItem> LoaiXeOptions { get; set; }
+        public IList<AdminVehicleColorImageViewModel> ColorImages { get; set; } = new List<AdminVehicleColorImageViewModel>();
+    }
+
+    public class AdminVehicleColorImageViewModel
+    {
+        public int MaBienThe { get; set; }
+        public string TenMau { get; set; }
+        public string ExistingImage { get; set; }
+        public HttpPostedFileBase ImageFile { get; set; }
     }
 
     public class AdminVehicleDeleteViewModel

@@ -295,6 +295,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\Bai1.css" />
+    <Content Include="Content\Bai1Screens.css" />
     <Content Include="Scripts\Bai1.js" />
     <Content Include="Content\Reference\bevietnampro-regular.woff" />
     <Content Include="Content\Reference\bevietnampro-semibold.woff" />
