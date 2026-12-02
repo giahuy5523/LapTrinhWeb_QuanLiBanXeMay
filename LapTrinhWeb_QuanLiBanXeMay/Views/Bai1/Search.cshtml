@@ -37,19 +37,19 @@
                 <input type="hidden" name="keyword" value="@Model.Keyword" />
                 <fieldset>
                     <legend>Loại xe</legend>
-                    <label><input type="radio" name="loaiXe" value="" checked="@(!Model.CategoryId.HasValue)" /> <span>Tất cả loại xe</span></label>
+                    <label><input type="radio" name="loaiXe" value="" @( !Model.CategoryId.HasValue ? "checked=\"checked\"" : "" ) /> <span>Tất cả loại xe</span></label>
                     @foreach (var category in Model.Categories ?? new List<LapTrinhWeb_QuanLiBanXeMay.Models.SearchCategory>())
                     {
-                        <label><input type="radio" name="loaiXe" value="@category.Id" checked="@(Model.CategoryId == category.Id)" /> <span>@category.Name</span></label>
+                        <label><input type="radio" name="loaiXe" value="@category.Id" @( Model.CategoryId == category.Id ? "checked=\"checked\"" : "" ) /> <span>@category.Name</span></label>
                     }
                 </fieldset>
                 <fieldset>
                     <legend>Mức giá</legend>
-                    <label><input type="radio" name="mucGia" value="" checked="@(string.IsNullOrWhiteSpace(Model.PriceBand))" /> <span>Tất cả mức giá</span></label>
-                    <label><input type="radio" name="mucGia" value="under15" checked="@(Model.PriceBand == "under15")" /> <span>Dưới 15 triệu</span></label>
-                    <label><input type="radio" name="mucGia" value="15to25" checked="@(Model.PriceBand == "15to25")" /> <span>15 – 25 triệu</span></label>
-                    <label><input type="radio" name="mucGia" value="25to35" checked="@(Model.PriceBand == "25to35")" /> <span>25 – 35 triệu</span></label>
-                    <label><input type="radio" name="mucGia" value="over35" checked="@(Model.PriceBand == "over35")" /> <span>Trên 35 triệu</span></label>
+                    <label><input type="radio" name="mucGia" value="" @( string.IsNullOrWhiteSpace(Model.PriceBand) ? "checked=\"checked\"" : "" ) /> <span>Tất cả mức giá</span></label>
+                    <label><input type="radio" name="mucGia" value="under15" @( Model.PriceBand == "under15" ? "checked=\"checked\"" : "" ) /> <span>Dưới 15 triệu</span></label>
+                    <label><input type="radio" name="mucGia" value="15to25" @( Model.PriceBand == "15to25" ? "checked=\"checked\"" : "" ) /> <span>15 – 25 triệu</span></label>
+                    <label><input type="radio" name="mucGia" value="25to35" @( Model.PriceBand == "25to35" ? "checked=\"checked\"" : "" ) /> <span>25 – 35 triệu</span></label>
+                    <label><input type="radio" name="mucGia" value="over35" @( Model.PriceBand == "over35" ? "checked=\"checked\"" : "" ) /> <span>Trên 35 triệu</span></label>
                 </fieldset>
                 <button type="submit" class="filter-submit">Áp dụng bộ lọc</button>
             }
