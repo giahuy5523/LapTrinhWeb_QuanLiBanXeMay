@@ -9,10 +9,10 @@
         : Url.Content(path.StartsWith("~/") ? path : "~/" + path.TrimStart('/'));
 }
 
-<div class="container py-4">
-    <div class="row g-4 g-lg-5">
-        <div class="col-lg-6">
-            <img id="vehicle-main-image" class="img-fluid w-100 rounded-3 border" src="@imageUrl((selectedColor == null ? null : selectedColor.HinhAnh) ?? Model.AnhChinh)" alt="@Model.TenXe" data-vehicle-name="@Model.TenXe" />
+<div class="container py-4 product-detail-page">
+    <div class="row g-4 g-lg-5 product-detail-grid">
+        <div class="col-lg-6 product-detail-gallery">
+            <div class="product-main-photo"><img id="vehicle-main-image" class="img-fluid w-100 rounded-3 border" src="@imageUrl((selectedColor == null ? null : selectedColor.HinhAnh) ?? Model.AnhChinh)" alt="@Model.TenXe" data-vehicle-name="@Model.TenXe" /></div>
             @if (Model.MauSac != null && Model.MauSac.Any(m => !string.IsNullOrWhiteSpace(m.HinhAnh)))
             {
                 <div class="row row-cols-3 g-2 mt-2">
@@ -24,7 +24,7 @@
             }
         </div>
 
-        <div class="col-lg-6">
+        <div class="col-lg-6 product-detail-summary">
             <p class="text-secondary mb-1">@Model.ThuongHieu</p>
             <h1 class="h2 fw-bold">@Model.TenXe</h1>
             <div class="d-flex flex-wrap align-items-baseline gap-3 my-3">
@@ -86,7 +86,7 @@
     </div>
 
 
-    <section class="mt-5 pt-4 border-top">
+    <section class="mt-5 pt-4 border-top product-description">
         <h2 class="h3 mb-4">Thông tin bổ sung</h2>
         @if (!string.IsNullOrWhiteSpace(Model.MoTa))
         {
