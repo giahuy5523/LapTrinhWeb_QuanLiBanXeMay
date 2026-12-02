@@ -169,8 +169,8 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 return new HttpStatusCodeResult(400, "Cần truyền id hoặc slug của xe.");
 
             var vehicle = id.HasValue
-                ? Db.Xe.AsNoTracking().SingleOrDefault(x => x.MaXe == id.Value && x.HoatDong)
-                : Db.Xe.AsNoTracking().SingleOrDefault(x => x.Slug == slug && x.HoatDong);
+                ? Db.Xe.AsNoTracking().SingleOrDefault(x => x.MaXe == id.Value && x.HoatDong && x.LoaiXe.HoatDong)
+                : Db.Xe.AsNoTracking().SingleOrDefault(x => x.Slug == slug && x.HoatDong && x.LoaiXe.HoatDong);
             if (vehicle == null) return HttpNotFound("Không tìm thấy xe.");
 
             var offer = CatalogPrices().FirstOrDefault(x => x.MaXe == vehicle.MaXe);
@@ -194,7 +194,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             var selectedColor = colors.FirstOrDefault(c => c.MaBienThe == maBienThe) ?? colors.FirstOrDefault();
 
             var relatedVehicles = Db.Xe.AsNoTracking()
-                .Where(other => other.HoatDong && other.MaLoaiXe == vehicle.MaLoaiXe && other.MaXe != vehicle.MaXe)
+                .Where(other => other.HoatDong && other.LoaiXe.HoatDong && other.MaLoaiXe == vehicle.MaLoaiXe && other.MaXe != vehicle.MaXe)
                 .OrderByDescending(other => other.NoiBat).ThenBy(other => other.MaXe).Take(4).ToList();
             var relatedIds = relatedVehicles.Select(other => other.MaXe).ToList();
             var relatedPrices = Db.v_GiaXeHienTai.AsNoTracking().Where(p => relatedIds.Contains(p.MaXe)).ToList()
