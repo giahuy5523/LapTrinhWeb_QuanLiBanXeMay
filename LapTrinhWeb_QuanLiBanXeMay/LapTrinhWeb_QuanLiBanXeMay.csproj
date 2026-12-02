@@ -312,6 +312,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\Bai1.css" />
+    <Content Include="Content\Bai1Screens.css" />
     <Content Include="Content\Img\*.jpg;Content\Img\*.jpeg;Content\Img\*.png;Content\Img\*.webp" />
     <Content Include="Scripts\Bai1.js" />
     <Content Include="Content\Reference\bevietnampro-regular.woff" />

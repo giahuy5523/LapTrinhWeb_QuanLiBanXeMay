@@ -27,6 +27,7 @@
     <link rel="preload" href="@(asset)bevietnampro-regular.woff" as="font" type="font/woff" crossorigin />
     <link rel="stylesheet" href="@Url.Content("~/Content/bootstrap.min.css")" />
     <link rel="stylesheet" href="@(Url.Content("~/Content/Bai1.css") + "?v=" + System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/Bai1.css")).Ticks)" />
+    <link rel="stylesheet" href="@(Url.Content("~/Content/Bai1Screens.css") + "?v=" + System.IO.File.GetLastWriteTimeUtc(Server.MapPath("~/Content/Bai1Screens.css")).Ticks)" />
 </head>
 <body class="@(home ? "home-page" : "inner-page")">
     <a class="skip-link" href="#main-content">Đến nội dung</a>

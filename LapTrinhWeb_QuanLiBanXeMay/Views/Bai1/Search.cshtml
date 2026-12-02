@@ -1,56 +1,91 @@
 @model LapTrinhWeb_QuanLiBanXeMay.Models.VehicleSearchPage
+@using System.Collections.Generic
 @{
     Layout = "~/Views/Shared/_LayoutBai1.cshtml";
     ViewBag.Title = "Tìm kiếm xe";
     var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
 }
-<div class="container py-4">
-    <h1 class="h2 mb-3">Tìm kiếm xe</h1>
-    @using (Html.BeginForm("Search", "Bai1", FormMethod.Get, new { role = "search", @class = "mb-4" }))
-    {
-        <label for="keyword" class="form-label">Tên xe hoặc mô tả</label>
-        <div class="input-group">
-            <input id="keyword" name="keyword" type="search" value="@Model.Keyword" maxlength="100" class="form-control" placeholder="Nhập từ khóa..." />
-            <button type="submit" class="btn btn-primary">Tìm kiếm</button>
-        </div>
-    }
-
-    @if (string.IsNullOrWhiteSpace(Model.Keyword))
-    {
-        <p class="text-secondary">Nhập từ khóa để tìm xe theo tên hoặc mô tả.</p>
-    }
-    else if (Model.Results == null || !Model.Results.Any())
-    {
-        <div class="alert alert-info" role="status">Không tìm thấy sản phẩm phù hợp</div>
-    }
-    else
-    {
-        <p class="text-secondary">Tìm thấy @Model.Results.Count sản phẩm.</p>
-        <div class="product-grid">
-            @foreach (var item in Model.Results)
+<div class="search-page">
+    <section class="search-hero">
+        <div class="search-hero-copy">
+            <p class="eyebrow">VINFAST · GIẢI PHÁP VIỆT</p>
+            <h1>Tìm kiếm xe điện VinFast</h1>
+            <p>Khám phá mẫu xe phù hợp với nhu cầu của bạn.</p>
+            @using (Html.BeginForm("Search", "Bai1", FormMethod.Get, new { role = "search", @class = "search-form", id = "vehicle-search-form" }))
             {
-                string image = string.IsNullOrWhiteSpace(item.Image) ? "~/Content/Reference/logo.png" : item.Image;
-                var discount = item.GiaNiemYet > 0 ? (int)System.Math.Round((item.GiaNiemYet - item.GiaBan) * 100 / item.GiaNiemYet) : 0;
-                <article class="product-card">
-                    <a class="product-picture" href="@Url.Action("ChiTietXe", "Bai1", new { id = item.MaXe })">
-                        <img src="@Url.Content(image)" width="480" height="480" alt="@item.TenXe" loading="lazy" />
-                        <span class="product-option">Chi tiết →</span>
-                    </a>
-                    <div class="product-info">
-                        <span class="product-brand">VINFAST</span>
-                        <h2><a href="@Url.Action("ChiTietXe", "Bai1", new { id = item.MaXe })">@item.TenXe.ToUpperInvariant()</a></h2>
-                        <div class="product-price">
-                            <strong>@item.GiaBan.ToString("N0", culture)₫</strong>
-                            <div class="compare-row">
-                                @if (item.GiaBan < item.GiaNiemYet) { <del>@item.GiaNiemYet.ToString("N0", culture)₫</del> }
-                                @if (discount > 0) { <span class="discount-label">-@discount%</span> }
-                            </div>
-                        </div>
-                        <div class="product-promotion"><b>THÔNG TIN SẢN PHẨM</b><p>Tìm thấy theo từ khóa: “@Model.Keyword”.</p></div>
-                        <a class="product-buy" href="@Url.Action("ChiTietXe", "Bai1", new { id = item.MaXe })">XEM CHI TIẾT →</a>
-                    </div>
-                </article>
+                <div class="search-input-wrap">
+                    <label class="visually-hidden" for="keyword">Tên xe cần tìm</label>
+                    <input id="keyword" name="keyword" type="search" value="@Model.Keyword" maxlength="100" placeholder="Nhập tên xe, ví dụ Motio, Feliz..." />
+                </div>
+                if (Model.CategoryId.HasValue) { <input type="hidden" name="loaiXe" value="@Model.CategoryId" /> }
+                if (!string.IsNullOrWhiteSpace(Model.PriceBand)) { <input type="hidden" name="mucGia" value="@Model.PriceBand" /> }
+                <button type="submit">Tìm xe</button>
             }
         </div>
-    }
+        <div class="search-hero-art" aria-hidden="true"></div>
+    </section>
+
+    <div class="search-toolbar">
+        <span>@(Model.Results == null ? 0 : Model.Results.Count) mẫu xe phù hợp</span>
+        @if (!string.IsNullOrWhiteSpace(Model.Keyword)) { <span class="search-current">Từ khóa: “@Model.Keyword”</span> }
+    </div>
+    <div class="search-layout">
+        <aside class="search-filters" aria-label="Bộ lọc xe">
+            <div class="filter-heading"><h2>Bộ lọc</h2><a href="@Url.Action("Search", "Bai1", new { keyword = Model.Keyword })">Xóa lọc</a></div>
+            @using (Html.BeginForm("Search", "Bai1", FormMethod.Get, new { @class = "filter-form" }))
+            {
+                <input type="hidden" name="keyword" value="@Model.Keyword" />
+                <fieldset>
+                    <legend>Loại xe</legend>
+                    <label><input type="radio" name="loaiXe" value="" @( !Model.CategoryId.HasValue ? "checked=\"checked\"" : "" ) /> <span>Tất cả loại xe</span></label>
+                    @foreach (var category in Model.Categories ?? new List<LapTrinhWeb_QuanLiBanXeMay.Models.SearchCategory>())
+                    {
+                        <label><input type="radio" name="loaiXe" value="@category.Id" @( Model.CategoryId == category.Id ? "checked=\"checked\"" : "" ) /> <span>@category.Name</span></label>
+                    }
+                </fieldset>
+                <fieldset>
+                    <legend>Mức giá</legend>
+                    <label><input type="radio" name="mucGia" value="" @( string.IsNullOrWhiteSpace(Model.PriceBand) ? "checked=\"checked\"" : "" ) /> <span>Tất cả mức giá</span></label>
+                    <label><input type="radio" name="mucGia" value="under15" @( Model.PriceBand == "under15" ? "checked=\"checked\"" : "" ) /> <span>Dưới 15 triệu</span></label>
+                    <label><input type="radio" name="mucGia" value="15to25" @( Model.PriceBand == "15to25" ? "checked=\"checked\"" : "" ) /> <span>15 – 25 triệu</span></label>
+                    <label><input type="radio" name="mucGia" value="25to35" @( Model.PriceBand == "25to35" ? "checked=\"checked\"" : "" ) /> <span>25 – 35 triệu</span></label>
+                    <label><input type="radio" name="mucGia" value="over35" @( Model.PriceBand == "over35" ? "checked=\"checked\"" : "" ) /> <span>Trên 35 triệu</span></label>
+                </fieldset>
+                <button type="submit" class="filter-submit">Áp dụng bộ lọc</button>
+            }
+        </aside>
+
+        <section class="search-results" aria-live="polite">
+            @if (Model.Results == null || !Model.Results.Any())
+            {
+                <div class="search-empty"><span class="search-empty-icon">⌕</span><h2>Chưa tìm thấy xe phù hợp</h2><p>Thử từ khóa khác hoặc điều chỉnh bộ lọc.</p></div>
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(Model.Keyword))
+                {
+                    <h2 class="search-results-title">Danh sách xe đang kinh doanh</h2>
+                }
+                <div class="search-product-grid">
+                    @foreach (var item in Model.Results)
+                    {
+                        string image = string.IsNullOrWhiteSpace(item.Image) ? "~/Content/Reference/logo.png" : item.Image;
+                        var discount = item.GiaNiemYet > 0 ? (int)System.Math.Round((item.GiaNiemYet - item.GiaBan) * 100 / item.GiaNiemYet) : 0;
+                        <article class="search-product-card">
+                            <a class="search-product-photo" href="@Url.Action("ChiTietXe", "Bai1", new { id = item.MaXe })">
+                                <img src="@Url.Content(image)" alt="@item.TenXe" loading="lazy" />
+                                @if (discount > 0) { <span class="search-discount">-@discount%</span> }
+                            </a>
+                            <div class="search-product-info">
+                                <span class="product-brand">VINFAST</span>
+                                <h2><a href="@Url.Action("ChiTietXe", "Bai1", new { id = item.MaXe })">@item.TenXe</a></h2>
+                                <div class="search-price"><strong>@item.GiaBan.ToString("N0", culture) ₫</strong>@if (item.GiaBan < item.GiaNiemYet) { <del>@item.GiaNiemYet.ToString("N0", culture) ₫</del> }</div>
+                                <a class="search-detail-link" href="@Url.Action("ChiTietXe", "Bai1", new { id = item.MaXe })">Xem chi tiết <span aria-hidden="true">→</span></a>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    </div>
 </div>
