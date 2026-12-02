@@ -108,34 +108,37 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
         }
 
         [HttpGet]
-        public ActionResult Search(string keyword)
+        public ActionResult Search(string keyword, int? loaiXe, string mucGia)
         {
             string displayKeyword = (keyword ?? "").Trim();
             if (displayKeyword.Length > 100) displayKeyword = displayKeyword.Substring(0, 100);
             string term = displayKeyword.ToLowerInvariant();
+            string priceBand = new[] { "under15", "15to25", "25to35", "over35" }.Contains(mucGia) ? mucGia : null;
+            decimal? minimumPrice = priceBand == "15to25" ? 15000000m : priceBand == "25to35" ? 25000000m : priceBand == "over35" ? 35000000m : (decimal?)null;
+            decimal? maximumPrice = priceBand == "under15" ? 15000000m : priceBand == "15to25" ? 25000000m : priceBand == "25to35" ? 35000000m : (decimal?)null;
             var results = new System.Collections.Generic.List<HomeProduct>();
 
-            if (term.Length > 0)
             {
-                results = Db.Xe.AsNoTracking()
-                    .Where(x => x.HoatDong &&
-                        (x.TenXe.ToLower().Contains(term) ||
-                         (x.MoTa != null && x.MoTa.ToLower().Contains(term))))
-                    .OrderBy(x => x.TenXe)
-                    .Select(x => new HomeProduct
+                results = (from x in Db.Xe.AsNoTracking()
+                    join priceRow in Db.v_GiaXeHienTai.AsNoTracking() on x.MaXe equals priceRow.MaXe into priceRows
+                    from price in priceRows.DefaultIfEmpty()
+                    let salePrice = price == null || !price.GiaBan.HasValue ? x.GiaNiemYet : price.GiaBan.Value
+                    where x.HoatDong && x.LoaiXe.HoatDong &&
+                        (!loaiXe.HasValue || x.MaLoaiXe == loaiXe.Value) &&
+                        (!minimumPrice.HasValue || salePrice >= minimumPrice.Value) &&
+                        (!maximumPrice.HasValue || salePrice < maximumPrice.Value) &&
+                        (term.Length == 0 || x.TenXe.ToLower().Contains(term) ||
+                         (x.MoTa != null && x.MoTa.ToLower().Contains(term)))
+                    orderby x.TenXe
+                    select new HomeProduct
                     {
                         MaXe = x.MaXe,
                         TenXe = x.TenXe,
                         GiaNiemYet = x.GiaNiemYet,
-                        GiaBan = x.GiaNiemYet
+                        GiaBan = salePrice
                     }).ToList();
 
                 var ids = results.Select(x => x.MaXe).ToList();
-                var pricesById = Db.v_GiaXeHienTai.AsNoTracking()
-                    .Where(p => ids.Contains(p.MaXe))
-                    .ToList()
-                    .GroupBy(p => p.MaXe)
-                    .ToDictionary(g => g.Key, g => g.First().GiaBan);
                 var images = Db.AnhXe.AsNoTracking().Where(a => ids.Contains(a.MaXe))
                     .OrderByDescending(a => a.AnhChinh).ThenBy(a => a.ThuTu).ToList();
                 var imagesById = images.GroupBy(a => a.MaXe)
@@ -143,17 +146,20 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
 
                 foreach (var item in results)
                 {
-                    decimal? salePrice;
-                    item.GiaBan = pricesById.TryGetValue(item.MaXe, out salePrice) && salePrice.HasValue
-                        ? salePrice.Value
-                        : item.GiaNiemYet;
-
                     string image;
                     item.Image = imagesById.TryGetValue(item.MaXe, out image) ? image : null;
                 }
             }
 
-            return View(new VehicleSearchPage { Keyword = displayKeyword, Results = results });
+            return View(new VehicleSearchPage
+            {
+                Keyword = displayKeyword,
+                CategoryId = loaiXe,
+                PriceBand = priceBand,
+                Categories = Db.LoaiXe.AsNoTracking().Where(x => x.HoatDong).OrderBy(x => x.TenLoaiXe)
+                    .Select(x => new SearchCategory { Id = x.MaLoaiXe, Name = x.TenLoaiXe }).ToList(),
+                Results = results
+            });
         }
 
         // Trang chi tiết hỗ trợ truy cập bằng ID hoặc slug; ưu tiên ID nếu truyền cả hai.
