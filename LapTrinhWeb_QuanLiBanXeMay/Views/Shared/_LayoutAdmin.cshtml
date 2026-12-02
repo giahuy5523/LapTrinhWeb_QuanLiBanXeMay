@@ -44,8 +44,17 @@
         .admin-content > :first-child { margin-top: 0; }
         .admin-account { color: #526071; }
         @@media (min-width: 992px) {
-            .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 1030; }
-            .admin-main { margin-left: 260px; }
+            .admin-sidebar {
+                position: fixed;
+                inset: 0 auto 0 0;
+                z-index: 1030;
+                width: 260px !important;
+                background: var(--admin-sidebar) !important;
+            }
+
+            .admin-main {
+                margin-left: 260px;
+            }
         }
     </style>
     @RenderSection("styles", required: false)
