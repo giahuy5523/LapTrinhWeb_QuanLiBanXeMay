@@ -27,8 +27,34 @@
     });
     if (button && menu) {
         button.addEventListener('click', function () { var open = button.getAttribute('aria-expanded') !== 'true'; button.setAttribute('aria-expanded', String(open)); menu.classList.toggle('open', open); });
-        menu.addEventListener('click', function (event) { if (event.target.closest('a') && window.matchMedia('(max-width: 991px)').matches) { menu.classList.remove('open'); button.setAttribute('aria-expanded', 'false'); } });
+        menu.addEventListener('click', function (event) {
+            var link = event.target.closest('a');
+            if (!link || !window.matchMedia('(max-width: 991px)').matches) return;
+            var dropdown = link.closest('.nav-dropdown');
+            // Bấm vào chữ "Sản phẩm" => xổ/thu menu con, không chuyển trang
+            if (dropdown && link.parentNode === dropdown) {
+                event.preventDefault();
+                dropdown.classList.toggle('open');
+                return;
+            }
+            // Bấm link khác => đóng cả menu
+            menu.classList.remove('open');
+            button.setAttribute('aria-expanded', 'false');
+        });
         document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { menu.classList.remove('open'); button.setAttribute('aria-expanded', 'false'); } });
+    }
+    // Icon user trên mobile: bấm để mở/đóng menu Đăng nhập, bấm ra ngoài thì đóng
+    var account = document.querySelector('.account-menu');
+    if (account) {
+        var accountLink = account.querySelector('.icon-button');
+        accountLink.addEventListener('click', function (event) {
+            if (!window.matchMedia('(max-width: 991px)').matches) return;
+            event.preventDefault();
+            account.classList.toggle('open');
+        });
+        document.addEventListener('click', function (event) {
+            if (!account.contains(event.target)) account.classList.remove('open');
+        });
     }
     var slides = document.querySelectorAll('.hero-slide'), dots = document.querySelectorAll('.slider-dots button'), current = 0;
     var nextCategory = document.querySelector('.category-next');
