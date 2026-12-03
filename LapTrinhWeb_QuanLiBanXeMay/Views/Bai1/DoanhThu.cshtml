@@ -5,12 +5,13 @@
     var period = Model.TheoThang ? "Tháng" : "Ngày";
     var dateFormat = Model.TheoThang ? "MM/yyyy" : "dd/MM/yyyy";
 }
+<div class="purchase-page role-revenue">
 <h1>Thống kê doanh thu</h1>
 <section class="panel">
     @Html.ValidationSummary(false)
     @using (Html.BeginForm("DoanhThu", "Bai1", FormMethod.Get))
     {
-        <div class="actions">
+        <div class="actions role-filter">
             <div>
                 <label for="from">Từ ngày</label>
                 <input id="from" class="form-control" type="date" name="tuNgay" value="@Model.TuNgay.ToString("yyyy-MM-dd")" required />
@@ -45,11 +46,11 @@
     <p class="mt-3">Chỉ tính đơn hoàn tất và thanh toán thành công trong khoảng ngày đã chọn, gồm cả ngày đầu và cuối theo giờ Việt Nam (UTC+7).</p>
 </section>
 <section class="panel">
-    <div class="row">
-        <div class="col-md-3"><small>Số đơn</small><p class="fs-4">@Model.Rows.Sum(x => x.SoDon)</p></div>
-        <div class="col-md-3"><small>Doanh thu xe</small><p class="fs-4">@Model.Rows.Sum(x => x.DoanhThuXe).ToString("N0") đ</p></div>
-        <div class="col-md-3"><small>Phí giao hàng</small><p class="fs-4">@Model.Rows.Sum(x => x.PhiGiaoHang).ToString("N0") đ</p></div>
-        <div class="col-md-3"><small>Tổng thu</small><p class="fs-4">@Model.Rows.Sum(x => x.TongThu).ToString("N0") đ</p></div>
+    <div class="revenue-totals">
+        <div class="revenue-tile"><small>Số đơn</small><p class="fs-4">@Model.Rows.Sum(x => x.SoDon)</p></div>
+        <div class="revenue-tile"><small>Doanh thu xe</small><p class="fs-4">@Model.Rows.Sum(x => x.DoanhThuXe).ToString("N0") đ</p></div>
+        <div class="revenue-tile"><small>Phí giao hàng</small><p class="fs-4">@Model.Rows.Sum(x => x.PhiGiaoHang).ToString("N0") đ</p></div>
+        <div class="revenue-tile"><small>Tổng thu</small><p class="fs-4">@Model.Rows.Sum(x => x.TongThu).ToString("N0") đ</p></div>
     </div>
 </section>
 <section class="panel">
@@ -81,3 +82,4 @@
         </div>
     }
 </section>
+</div>

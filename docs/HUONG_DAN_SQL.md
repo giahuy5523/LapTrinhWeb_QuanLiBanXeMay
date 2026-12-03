@@ -15,7 +15,14 @@ if ($LASTEXITCODE -ne 0) { throw 'SQL setup failed' }
 3. Đọc kết quả `CheDoDaChay`. `KHOI_TAO` tạo schema và dữ liệu DEMO khi catalog mới hoặc không có bảng dbo. Kiểm tra 18 xe, 4 loại, 56 biến thể, 69 bản ghi ảnh và 4 đơn DEMO sau khởi tạo.
 4. Với catalog DEMO đã có schema tương thích, chạy lại cùng file vào chế độ `BO_SUNG`. Chế độ này kiểm tra đủ 18 slug DEMO, đồng bộ các phân loại quy định trong script và bổ sung ảnh thiếu. Nó có thể thay đổi loại xe đã được nhóm gán khác trước đó. Xem lại danh mục và sao lưu trước khi áp dụng lên một bản DEMO đang dùng. Schema có bảng nhưng thiếu các đối tượng mà script kiểm tra sẽ dừng lỗi. Xử lý nguyên nhân và kiểm tra trạng thái trước khi chạy lại.
 
-Bộ khởi tạo dùng để dựng DEMO. Với database đang sử dụng, xác định rõ các thay đổi mong muốn trên bản sao trước, vì `BO_SUNG` chỉ xử lý danh mục và ảnh, không nâng cấp schema hay thay thế procedure.
+### Nâng cấp catalog đang dùng
+
+1. Xác minh instance, catalog và danh tính thực tế từ kết nối EF bằng `SELECT @@SERVERNAME, DB_NAME(), ORIGINAL_LOGIN(), CURRENT_USER;`. Kiểm tra các bảng nền, trạng thái ràng buộc và định nghĩa module bằng `sys.sql_modules`. Catalog không đủ schema hoặc thiếu bộ 18 mẫu DEMO cần được đối chiếu trên bản sao trước.
+2. Tạm dừng lượt ghi từ ứng dụng. DBA tạo **full backup COPY_ONLY, CHECKSUM** vào đích sao lưu đã xác nhận, dùng `RESTORE VERIFYONLY ... WITH CHECKSUM` và thử restore vào catalog QA riêng. Đối chiếu tồn kho, đơn, thanh toán, bàn giao, bảo hành và tài khoản trên bản sao.
+3. Chạy file bằng SQLCMD Mode hoặc `sqlcmd -b`. `BO_SUNG` đồng bộ module SQL, nâng schema bàn giao, giữ nguyên hồ sơ cũ và quyền đã cấp khi dùng `ALTER`. Role runtime được tạo hoặc bổ sung các quyền theo bảng dưới. Phần schema, module, danh mục, ảnh và grant của `BO_SUNG` commit cùng nhau. `KHOI_TAO` dành cho database mới hoặc trống và tạo dữ liệu DEMO.
+4. Xác minh `CheDoDaChay`, `PhienBanSchema = QA04` và danh sách năm procedure runtime bên dưới. Kiểm tra cột `TrangThai`, `PhienBan`, bảng `LichSuXeBanGiao` và các chỉ mục duy nhất có lọc trên `XeBanGiao`. Đối chiếu `sys.parameters` và `OBJECT_DEFINITION` của các procedure với bản QA đã nghiệm thu. Marker schema hỗ trợ nhận diện phiên bản; đối chiếu định nghĩa để phát hiện thay đổi thủ công.
+5. Gán database user của web vào role runtime, kiểm tra quyền trên đúng kết nối EF và triển khai ứng dụng cùng phiên bản SQL. Thử luồng đặt hàng, thanh toán, xác nhận bàn giao, hoàn tất và đối chiếu tồn/doanh thu.
+6. Nếu SQLCMD báo lỗi, dừng triển khai ứng dụng. Thoát phiên SQLCMD, kiểm tra log, phiên bản và dữ liệu trên catalog đích bằng phiên mới. Với lỗi `BO_SUNG`, transaction nâng cấp sẽ rollback khi phiên ngắt hoặc nhánh lỗi rollback. Với `KHOI_TAO` dừng giữa chừng, kiểm tra catalog từng bước trước khi chọn cách khôi phục. Không chạy lại cho đến khi xác định nguyên nhân và xác minh bản sao QA.
 
 ## Tạo bản QA riêng
 
@@ -43,7 +50,7 @@ Dùng chính giá trị `$dbQa` cho các lệnh kiểm thử. Nếu cần thử 
 
 ## Quyền SQL cho danh tính chạy web
 
-Đề xuất DBA quản lý một database role riêng tên `WebQuanLyXeDien` và gán cho database user tương ứng với danh tính chạy web. **SQL chính thức hiện chưa tạo hoặc cấp quyền cho role này.** Nếu môi trường đích đã có role cùng tên, đối chiếu quyền thực tế trước khi tái sử dụng. Tách tài khoản khởi tạo và bảo trì khỏi tài khoản runtime.
+Đề xuất DBA quản lý một database role riêng tên `WebQuanLyXeDien` và gán cho database user tương ứng với danh tính chạy web. **SQL chính thức tạo role và cấp các quyền theo bảng dưới.** DBA gán database user đã xác minh bằng `ALTER ROLE WebQuanLyXeDien ADD MEMBER [TenDatabaseUser]` và đối chiếu quyền hiệu lực; script không tạo login hoặc tự gán danh tính. Nếu môi trường đích đã có role cùng tên, đối chiếu quyền thực tế trước khi tái sử dụng. Tách tài khoản khởi tạo và bảo trì khỏi tài khoản runtime.
 
 | Quyền đề xuất | Đối tượng hoặc cột runtime sử dụng |
 |---|---|
@@ -52,7 +59,7 @@ Dùng chính giá trị `$dbQa` cho các lệnh kiểm thử. Nếu cần thử 
 | `INSERT`, `UPDATE` cho tài khoản | `INSERT` trên `NguoiDung` để đăng ký. `UPDATE` chỉ trên `MatKhauBam`, `Salt`, `SoVongLap` để nâng cấp hash lúc đăng nhập. |
 | Ghi giỏ | `INSERT` trên `GioHang`, `UPDATE` cột `MaChiNhanh`. `INSERT`, `DELETE` trên `ChiTietGioHang`, `UPDATE` cột `SoLuong`. |
 | Ghi danh mục | `INSERT` và `DELETE` trên `Xe`, `LoaiXe`, `KhuyenMai` và `AnhXe`. Các cột cần `UPDATE` được liệt kê bên dưới. |
-| `EXECUTE` | `dbo.usp_DatHang`, `dbo.usp_DoiTrangThaiDon`, `dbo.usp_ThanhToanMoPhong`, `dbo.usp_GhiXeBanGiao`. |
+| `EXECUTE` | `dbo.usp_DatHang`, `dbo.usp_DoiTrangThaiDon`, `dbo.usp_ThanhToanMoPhong`, `dbo.usp_GhiXeBanGiao`, `dbo.usp_XacNhanBanGiao`. |
 
 Giữ các quyền ở cấp đối tượng hoặc cột, tránh cấp `db_datareader`, `db_datawriter`, `db_owner` hoặc `sysadmin` cho danh tính web. Luồng hiện tại ghi `TonKho`, `DonHang`, `ChiTietDonHang`, `ThanhToan`, `LichSuDonHang` và `XeBanGiao` qua procedure. Giữ các đối tượng và module cùng chủ sở hữu `dbo` để chuỗi sở hữu của SQL Server xử lý truy cập nội bộ. Web chỉ đọc tồn kho qua view và không cần cấp trực tiếp quyền trên bảng `TonKho`, quyền gọi `usp_NhapKho`, hay quyền gọi procedure đặt lại mật khẩu.
 
@@ -63,7 +70,7 @@ Các cột cần `UPDATE` cho danh mục:
 - `KhuyenMai`: `MaXe`, `TenKhuyenMai`, `KieuGiam`, `GiaTri`, `BatDau`, `KetThuc`, `HoatDong`.
 - `AnhXe`: `DuongDan`.
 
-Bảng quyền được đối chiếu với code và SQL. Kết quả kiểm thử bằng danh tính runtime vẫn đang chờ.
+Dùng `HAS_PERMS_BY_NAME` trên danh tính runtime để kiểm tra năm quyền EXECUTE và xác nhận danh tính không ghi trực tiếp bảng tồn kho, đơn hoặc thanh toán.
 
 ## Kiểm thử quyền runtime trên QA
 

@@ -20,6 +20,17 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
         {
             var action = context.ActionDescriptor.ActionName;
             if ((action == "Index" || action == "ChiTietXe" || action == "Search") && Session["MaNguoiDung"] == null) return;
+            if (action == "Them" && Session["MaNguoiDung"] == null &&
+                string.Equals(Request.HttpMethod, "POST", StringComparison.OrdinalIgnoreCase))
+            {
+                int variantId;
+                int branchId;
+                int? requestedBranch = int.TryParse(Request.Form["maChiNhanh"], out branchId) ? (int?)branchId : null;
+                string returnUrl = int.TryParse(Request.Form["maBienThe"], out variantId)
+                    ? DetailUrlForVariant(variantId, requestedBranch) : null;
+                context.Result = RedirectToRoute("AuthAccount", new { action = "Login", returnUrl = returnUrl });
+                return;
+            }
             // Đạt sets the numeric user id in this server-side session after successful login.
             int id;
             if (!int.TryParse(Convert.ToString(Session["MaNguoiDung"]), out id)) {
@@ -163,7 +174,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
         }
 
         // Trang chi tiết hỗ trợ truy cập bằng ID hoặc slug; ưu tiên ID nếu truyền cả hai.
-        public ActionResult ChiTietXe(int? id, string slug, int? maBienThe = null)
+        public ActionResult ChiTietXe(int? id, string slug, int? maBienThe = null, int? maChiNhanh = null)
         {
             if (!id.HasValue && string.IsNullOrWhiteSpace(slug))
                 return new HttpStatusCodeResult(400, "Cần truyền id hoặc slug của xe.");
@@ -191,7 +202,55 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             {
                 color.HinhAnh = VariantImage(vehicleImages, color.MaBienThe);
             }
-            var selectedColor = colors.FirstOrDefault(c => c.MaBienThe == maBienThe) ?? colors.FirstOrDefault();
+            var selectedColor = maBienThe.HasValue
+                ? colors.FirstOrDefault(c => c.MaBienThe == maBienThe.Value)
+                : colors.FirstOrDefault();
+            string variantNotice = maBienThe.HasValue && selectedColor == null
+                ? "Màu xe được yêu cầu không thuộc mẫu xe này hoặc đã ngừng bán. Vui lòng chọn lại màu."
+                : null;
+            selectedColor = selectedColor ?? colors.FirstOrDefault();
+
+            var branches = Db.ChiNhanh.AsNoTracking().Where(x => x.HoatDong)
+                .OrderBy(x => x.TenChiNhanh).ToList();
+            var cart = Role == "KhachHang"
+                ? Db.GioHang.AsNoTracking().SingleOrDefault(x => x.MaNguoiDung == Current.MaNguoiDung)
+                : null;
+            var cartBranch = cart == null ? null : Db.ChiNhanh.AsNoTracking()
+                .Where(x => x.MaChiNhanh == cart.MaChiNhanh)
+                .Select(x => new { x.MaChiNhanh, x.TenChiNhanh, x.HoatDong }).SingleOrDefault();
+            int? selectedBranchId = null;
+            string branchNotice = null;
+            if (maChiNhanh.HasValue)
+            {
+                var requestedBranch = branches.FirstOrDefault(x => x.MaChiNhanh == maChiNhanh.Value);
+                if (requestedBranch == null)
+                    branchNotice = "Chi nhánh không tồn tại hoặc đã ngừng hoạt động. Hãy chọn một chi nhánh đang hoạt động.";
+                else selectedBranchId = requestedBranch.MaChiNhanh;
+            }
+            else if (cartBranch != null && cartBranch.HoatDong)
+            {
+                selectedBranchId = cartBranch.MaChiNhanh;
+            }
+            else if (cartBranch != null)
+            {
+                branchNotice = "Chi nhánh đang lưu trong giỏ đã ngừng hoạt động. Hãy chọn chi nhánh khác để xem tồn.";
+            }
+
+            var stockBranch = selectedBranchId.HasValue
+                ? branches.First(x => x.MaChiNhanh == selectedBranchId.Value) : null;
+            if (stockBranch != null && colors.Count > 0)
+            {
+                var stock = Db.v_TonKhoKhaDung.AsNoTracking()
+                    .Where(x => x.MaChiNhanh == stockBranch.MaChiNhanh && x.MaXe == vehicle.MaXe)
+                    .Select(x => new { x.MaBienThe, x.SoLuongCoTheBan }).ToList()
+                    .ToDictionary(x => x.MaBienThe, x => x.SoLuongCoTheBan ?? 0);
+                foreach (var color in colors)
+                {
+                    int available;
+                    color.CoBanGhiTonKho = stock.TryGetValue(color.MaBienThe, out available);
+                    color.KhaDung = color.CoBanGhiTonKho ? available : 0;
+                }
+            }
 
             var relatedVehicles = Db.Xe.AsNoTracking()
                 .Where(other => other.HoatDong && other.LoaiXe.HoatDong && other.MaLoaiXe == vehicle.MaLoaiXe && other.MaXe != vehicle.MaXe)
@@ -227,6 +286,15 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 ThongSo = vehicle.ThongSo,
                 AnhChinh = mainImage,
                 MaBienTheDaChon = selectedColor == null ? (int?)null : selectedColor.MaBienThe,
+                TenChiNhanhTonKho = stockBranch == null ? null : stockBranch.TenChiNhanh,
+                MaChiNhanh = selectedBranchId,
+                MaChiNhanhGioHang = cartBranch == null ? (int?)null : cartBranch.MaChiNhanh,
+                TenChiNhanhGioHang = cartBranch == null || !cartBranch.HoatDong ? null : cartBranch.TenChiNhanh,
+                ChiNhanh = branches,
+                YeuCauXacNhanDoiChiNhanh = cart != null && selectedBranchId.HasValue &&
+                    cart.MaChiNhanh != selectedBranchId.Value,
+                ThongBaoChiNhanh = branchNotice,
+                ThongBaoBienThe = variantNotice,
                 MauSac = colors,
                 XeLienQuan = related
             });
@@ -259,43 +327,94 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
         public ActionResult GioHang(int? maXe = null, int? maBienThe = null)
         {
             var cart=Page();
+            var vehicleIds = cart.Lines.Select(line => line.MaXe).Distinct().ToArray();
+            if (vehicleIds.Length > 0)
+            {
+                var images = VehicleImages(vehicleIds)
+                    .Where(image => CartImageExists(image.DuongDan))
+                    .ToLookup(image => image.MaXe);
+                foreach (var line in cart.Lines)
+                {
+                    var vehicleImages = images[line.MaXe];
+                    line.HinhAnh = VariantImage(vehicleImages, line.MaBienThe)
+                        ?? RepresentativeImage(vehicleImages.Where(image => !image.MaBienThe.HasValue));
+                }
+            }
             ViewBag.SelectedBienThe=cart.Choices.Where(x=>x.MaBienThe==maBienThe).Select(x=>(int?)x.MaBienThe).FirstOrDefault()
                 ?? cart.Choices.Where(x=>x.MaXe==maXe).Select(x=>(int?)x.MaBienThe).FirstOrDefault();
             return View("GioHang", cart);
         }
 
+        private static bool CartImageExists(string path)
+        {
+            var relativePath = path.StartsWith("~/", StringComparison.Ordinal)
+                ? path.Substring(2) : path.TrimStart('/');
+            if (!System.Text.RegularExpressions.Regex.IsMatch(relativePath,
+                @"\AContent/(?:[\p{L}\p{N}_ .()-]+/)*[\p{L}\p{N}_ .()-]+\.(?:jpe?g|png|webp|gif|svg)\z",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase) ||
+                relativePath.Split('/').Any(segment => segment == "." || segment == ".."))
+                return false;
+
+            var files = System.Web.Hosting.HostingEnvironment.VirtualPathProvider;
+            return files != null && files.FileExists("~/" + relativePath);
+        }
+
         [HttpPost, ValidateAntiForgeryToken]
-        public ActionResult ChiNhanh(int maChiNhanh)
+        public ActionResult ChiNhanh(int maChiNhanh, bool xacNhanDoiChiNhanh = false)
         {
             Mutate(cart => {
                 if (!Db.ChiNhanh.Any(x => x.MaChiNhanh == maChiNhanh && x.HoatDong)) throw new InvalidOperationException("Chi nhánh không hợp lệ.");
                 if (cart == null) Db.GioHang.Add(new GioHang { MaNguoiDung=Current.MaNguoiDung, MaChiNhanh=maChiNhanh });
                 else {
-                    if (Db.ChiTietGioHang.Any(x => x.MaGioHang == cart.MaGioHang)) throw new InvalidOperationException("Xóa hết xe trước khi đổi chi nhánh.");
+                    if (cart.MaChiNhanh == maChiNhanh) return;
+                    if (!xacNhanDoiChiNhanh) throw new InvalidOperationException("Hãy xác nhận đổi chi nhánh. Tất cả xe trong giỏ sẽ được kiểm tra tồn trước khi lưu.");
+                    var lines = Db.ChiTietGioHang.Where(x => x.MaGioHang == cart.MaGioHang).ToList();
+                    ValidateCartStockAtBranch(lines, maChiNhanh);
                     cart.MaChiNhanh=maChiNhanh;
                 }
             });
             return RedirectToAction("GioHang");
         }
         [HttpPost, ValidateAntiForgeryToken]
-        public ActionResult Them(int maBienThe, int soLuong, int? maChiNhanh = null)
+        public ActionResult Them(int maBienThe, int soLuong, int? maChiNhanh = null, bool xacNhanDoiChiNhanh = false, int? maXe = null)
         {
-            Mutate(cart => {
-                if (cart == null) {
-                    int selectedBranch = maChiNhanh ?? Db.ChiNhanh.Where(x => x.HoatDong)
-                        .OrderBy(x => x.TenChiNhanh).Select(x => (int?)x.MaChiNhanh).FirstOrDefault() ?? 0;
-                    if (!Db.ChiNhanh.Any(x => x.MaChiNhanh == selectedBranch && x.HoatDong)) throw new InvalidOperationException("Chọn chi nhánh đang hoạt động.");
-                    cart = new GioHang { MaNguoiDung=Current.MaNguoiDung, MaChiNhanh=selectedBranch };
-                    Db.GioHang.Add(cart); Db.SaveChanges();
+            int? detailVehicleId = Db.BienTheXe.Where(x => x.MaBienThe == maBienThe)
+                .Select(x => (int?)x.MaXe).FirstOrDefault();
+            bool saved = Mutate(cart => {
+                if (!maChiNhanh.HasValue || !Db.ChiNhanh.Any(x => x.MaChiNhanh == maChiNhanh.Value && x.HoatDong))
+                    throw new InvalidOperationException("Hãy chọn một chi nhánh đang hoạt động trước khi thêm xe.");
+                if (soLuong < 1) throw new InvalidOperationException("Số lượng phải lớn hơn 0.");
+                if (!IsSellableVariant(maBienThe, maXe)) throw new InvalidOperationException("Màu xe không hợp lệ, không thuộc mẫu xe đang xem hoặc xe đã ngừng bán.");
+
+                bool switchBranch = cart != null && cart.MaChiNhanh != maChiNhanh.Value;
+                var lines = cart == null ? new System.Collections.Generic.List<ChiTietGioHang>() :
+                    Db.ChiTietGioHang.Where(x => x.MaGioHang == cart.MaGioHang).ToList();
+                if (switchBranch)
+                {
+                    if (!xacNhanDoiChiNhanh) throw new InvalidOperationException("Giỏ hàng đang ở chi nhánh khác. Hãy xác nhận đổi chi nhánh để kiểm tra toàn bộ xe trong giỏ.");
+                    ValidateCartStockAtBranch(lines, maChiNhanh.Value);
                 }
-                if (maChiNhanh.HasValue && cart.MaChiNhanh != maChiNhanh.Value) throw new InvalidOperationException("Giỏ hàng đang thuộc chi nhánh khác.");
-                var line = Db.ChiTietGioHang.SingleOrDefault(x => x.MaGioHang == cart.MaGioHang && x.MaBienThe == maBienThe);
+
+                var line = cart == null ? null : lines.SingleOrDefault(x => x.MaBienThe == maBienThe);
                 long total = (long)(line == null ? 0 : line.SoLuong) + soLuong;
-                if (soLuong < 1 || total > int.MaxValue) throw new InvalidOperationException("Số lượng không hợp lệ.");
-                CheckStock(cart.MaChiNhanh, maBienThe, (int)total);
+                if (total > int.MaxValue) throw new InvalidOperationException("Số lượng không hợp lệ.");
+                CheckStock(maChiNhanh.Value, maBienThe, (int)total);
+
+                if (cart == null)
+                {
+                    cart = new GioHang { MaNguoiDung=Current.MaNguoiDung, MaChiNhanh=maChiNhanh.Value };
+                    Db.GioHang.Add(cart);
+                    Db.SaveChanges();
+                }
+                else if (switchBranch) cart.MaChiNhanh = maChiNhanh.Value;
                 if (line == null) Db.ChiTietGioHang.Add(new ChiTietGioHang { MaGioHang=cart.MaGioHang, MaBienThe=maBienThe, SoLuong=(int)total });
                 else line.SoLuong=(int)total;
             });
+            if (!saved)
+            {
+                if (detailVehicleId.HasValue)
+                    return RedirectToAction("ChiTietXe", new { id = detailVehicleId.Value, maBienThe, maChiNhanh });
+            }
             return RedirectToAction("GioHang");
         }
         [HttpPost, ValidateAntiForgeryToken]
@@ -331,6 +450,9 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
         }
         private void CheckStock(int branch, int variant, int quantity)
         {
+            if (!Db.ChiNhanh.Any(x => x.MaChiNhanh == branch && x.HoatDong))
+                throw new InvalidOperationException("Chi nhánh không tồn tại hoặc đã ngừng hoạt động.");
+            if (!IsSellableVariant(variant)) throw new InvalidOperationException("Màu xe không hợp lệ hoặc xe đã ngừng bán.");
             var available=(from t in Db.v_TonKhoKhaDung join b in Db.BienTheXe on t.MaBienThe equals b.MaBienThe
                 join x in Db.Xe on b.MaXe equals x.MaXe join l in Db.LoaiXe on x.MaLoaiXe equals l.MaLoaiXe
                 join c in Db.ChiNhanh on t.MaChiNhanh equals c.MaChiNhanh
@@ -338,10 +460,49 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 select t.SoLuongCoTheBan).FirstOrDefault() ?? 0;
             if (quantity < 1 || quantity > available) throw new InvalidOperationException("Số lượng phải lớn hơn 0 và không vượt tồn khả dụng (" + available + ").");
         }
-        private void Mutate(Action<GioHang> action)
+        private bool IsSellableVariant(int variant)
+        {
+            return IsSellableVariant(variant, null);
+        }
+        private bool IsSellableVariant(int variant, int? expectedVehicleId)
+        {
+            return Db.BienTheXe.Any(b => b.MaBienThe == variant && (!expectedVehicleId.HasValue || b.MaXe == expectedVehicleId.Value) &&
+                b.HoatDong && b.Xe.HoatDong && b.Xe.LoaiXe.HoatDong);
+        }
+        private void ValidateCartStockAtBranch(System.Collections.Generic.IEnumerable<ChiTietGioHang> lines, int branch)
+        {
+            foreach (var line in lines.GroupBy(x => x.MaBienThe)
+                .Select(group => new { MaBienThe = group.Key, SoLuong = group.Sum(x => (long)x.SoLuong) }))
+            {
+                if (!IsSellableVariant(line.MaBienThe))
+                    throw new InvalidOperationException("Có xe hoặc màu trong giỏ đã ngừng bán; không thể đổi chi nhánh.");
+                var available = AvailableStock(branch, line.MaBienThe);
+                if (line.SoLuong > available)
+                    throw new InvalidOperationException("Không thể đổi chi nhánh: một hoặc nhiều màu không đủ tồn tại chi nhánh đã chọn. Giỏ hàng được giữ nguyên.");
+            }
+        }
+        private int AvailableStock(int branch, int variant)
+        {
+            return (from t in Db.v_TonKhoKhaDung
+                    join b in Db.BienTheXe on t.MaBienThe equals b.MaBienThe
+                    join x in Db.Xe on b.MaXe equals x.MaXe
+                    join l in Db.LoaiXe on x.MaLoaiXe equals l.MaLoaiXe
+                    join c in Db.ChiNhanh on t.MaChiNhanh equals c.MaChiNhanh
+                    where t.MaChiNhanh == branch && t.MaBienThe == variant && b.HoatDong && x.HoatDong && l.HoatDong && c.HoatDong
+                    select t.SoLuongCoTheBan).FirstOrDefault() ?? 0;
+        }
+        private string DetailUrlForVariant(int variant, int? branch)
+        {
+            var vehicleId = Db.BienTheXe.Where(x => x.MaBienThe == variant && x.HoatDong && x.Xe.HoatDong && x.Xe.LoaiXe.HoatDong)
+                .Select(x => (int?)x.MaXe).FirstOrDefault();
+            return vehicleId.HasValue
+                ? Url.Action("ChiTietXe", "Bai1", new { id = vehicleId.Value, maBienThe = variant, maChiNhanh = branch })
+                : null;
+        }
+        private bool Mutate(Action<GioHang> action)
         {
             try {
-                TryWrite(() => {
+                return TryWrite(() => {
                     using (var tx=new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel=System.Transactions.IsolationLevel.Serializable })) {
                         // Same customer lock as checkout: serialize creation and edits of the cart.
                         Db.Database.ExecuteSqlCommand("SELECT MaNguoiDung FROM dbo.NguoiDung WITH(UPDLOCK,HOLDLOCK) WHERE MaNguoiDung=@id", new SqlParameter("@id", Current.MaNguoiDung));
@@ -349,7 +510,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                         action(cart); Db.SaveChanges(); tx.Complete();
                     }
                 });
-            } catch (InvalidOperationException ex) { TempData["Error"]=ex.Message; }
+            } catch (InvalidOperationException ex) { TempData["Error"]=ex.Message; return false; }
         }
         private string Stamp(CartPage page)
         {
@@ -434,17 +595,62 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             return RedirectToAction("ChiTiet", "Bai1", new { id=order });
         }
 
-        public ActionResult DonHang(string trangThai, int? maDonHang, int page=1)
+        public ActionResult DonHang(string trangThai, int? maDonHang, int page = 1, bool choXacNhanQuaHan = false)
         {
-            var query=Db.DonHang.AsQueryable();
-            if (Role == "KhachHang") query=query.Where(x => x.MaKhachHang == Current.MaNguoiDung);
-            else if (Role == "NhanVien") query=query.Where(x => x.MaChiNhanh == Current.MaChiNhanh);
+            IQueryable<DonHang> query = Db.DonHang.AsNoTracking();
+            if (Role == "KhachHang") query = query.Where(x => x.MaKhachHang == Current.MaNguoiDung);
+            else if (Role == "NhanVien") query = query.Where(x => x.MaChiNhanh == Current.MaChiNhanh);
             else if (Role != "QuanTriVien") return new HttpStatusCodeResult(403);
-            if (!string.IsNullOrEmpty(trangThai)) query=query.Where(x => x.TrangThai == trangThai);
-            if (maDonHang.HasValue) query=query.Where(x => x.MaDonHang == maDonHang.Value);
-            int count=query.Count(); page=Math.Max(1,Math.Min(page,Math.Max(1,(count+19)/20)));
-            ViewBag.Page=page; ViewBag.Pages=(count+19)/20; ViewBag.State=trangThai; ViewBag.Order=maDonHang; ViewBag.Staff=Staff;
-            return View("DonHang", query.OrderByDescending(x => x.NgayDat).ThenByDescending(x => x.MaDonHang).Skip((page-1)*20).Take(20).ToList());
+            if (choXacNhanQuaHan && !Staff) return new HttpStatusCodeResult(403);
+
+            var model = new OrderListPage();
+            if (Staff)
+            {
+                const string warningKey = "OrderPendingWarningHours";
+                int hours;
+                if (int.TryParse(System.Configuration.ConfigurationManager.AppSettings[warningKey], out hours) && hours > 0)
+                {
+                    var now = Db.Database.SqlQuery<DateTime>("SELECT SYSUTCDATETIME()").Single();
+                    if (hours <= now.Ticks / TimeSpan.TicksPerHour)
+                    {
+                        model.NowUtc = now;
+                        model.WarningHours = hours;
+                        model.WarningCutoffUtc = now.AddHours(-hours);
+                    }
+                }
+                if (!model.WarningCutoffUtc.HasValue)
+                    System.Diagnostics.Trace.TraceWarning("{0} is missing or invalid. Order warnings are disabled.", warningKey);
+            }
+
+            model.PendingWarningOnly = choXacNhanQuaHan && model.WarningCutoffUtc.HasValue;
+            if (model.PendingWarningOnly)
+            {
+                var cutoff = model.WarningCutoffUtc.Value;
+                query = query.Where(x => x.TrangThai == "ChoXacNhan" && x.NgayDat <= cutoff);
+            }
+            if (!string.IsNullOrEmpty(trangThai)) query = query.Where(x => x.TrangThai == trangThai);
+            if (maDonHang.HasValue) query = query.Where(x => x.MaDonHang == maDonHang.Value);
+
+            const int pageSize = 20;
+            int count = query.Count();
+            int pages = (count + pageSize - 1) / pageSize;
+            page = Math.Max(1, Math.Min(page, Math.Max(1, pages)));
+            var ordered = model.PendingWarningOnly
+                ? query.OrderBy(x => x.NgayDat).ThenBy(x => x.MaDonHang)
+                : query.OrderByDescending(x => x.NgayDat).ThenByDescending(x => x.MaDonHang);
+            model.Orders = ordered.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            if (Staff)
+            {
+                var ids = model.Orders.Select(x => x.MaDonHang).ToList();
+                model.PaymentStates = Db.ThanhToan.AsNoTracking().Where(x => ids.Contains(x.MaDonHang))
+                    .Select(x => new { x.MaDonHang, x.TrangThai }).ToDictionary(x => x.MaDonHang, x => x.TrangThai);
+            }
+            ViewBag.Page = page;
+            ViewBag.Pages = pages;
+            ViewBag.State = trangThai;
+            ViewBag.Order = maDonHang;
+            ViewBag.Staff = Staff;
+            return View("DonHang", model);
         }
         public ActionResult ChiTiet(int id)
         {
@@ -453,7 +659,11 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             return View(new OrderPage { Don=order, Staff=Staff,
                 Lines=Db.ChiTietDonHang.Where(x => x.MaDonHang == id).ToList(),
                 History=Db.LichSuDonHang.Where(x => x.MaDonHang == id).OrderBy(x => x.ThoiDiem).ThenBy(x => x.MaLichSu).ToList(),
-                Vehicles=(from g in Db.XeBanGiao join c in Db.ChiTietDonHang on g.MaChiTietDon equals c.MaChiTietDon where c.MaDonHang == id select g).ToList(),
+                Vehicles=Db.Database.SqlQuery<HandoverVehicle>(
+                    @"SELECT g.MaChiTietDon,g.SoThuTu,g.SoKhung,g.SoMay,g.TrangThai,g.NgayBanGiao,g.PhienBan
+                      FROM dbo.XeBanGiao g JOIN dbo.ChiTietDonHang c ON c.MaChiTietDon=g.MaChiTietDon
+                      WHERE c.MaDonHang=@id ORDER BY g.MaChiTietDon,g.SoThuTu,g.MaXeBanGiao",
+                    new SqlParameter("@id",id)).ToList(),
                 Payment=Db.ThanhToan.SingleOrDefault(x => x.MaDonHang == id) });
         }
         [HttpPost, ValidateAntiForgeryToken]
@@ -487,20 +697,56 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             return RedirectToAction("ChiTiet",new { id });
         }
         [HttpPost, ValidateAntiForgeryToken]
-        public ActionResult BanGiao(int id, int maChiTietDon, int soThuTu, string soKhung, string soMay)
+        public ActionResult BanGiao(int id, int maChiTietDon, int soThuTu, string soKhung, string soMay, string phienBan = null)
         {
             var order=Db.DonHang.SingleOrDefault(x => x.MaDonHang == id);
             if (!Staff || !CanRead(order)) return HttpNotFound();
             var line=Db.ChiTietDonHang.SingleOrDefault(x => x.MaDonHang == id && x.MaChiTietDon == maChiTietDon);
+            if (order.TrangThai != "DaXacNhan" && order.TrangThai != "DangGiao")
+            {
+                TempData["Error"] = "Trạng thái đơn không cho phép chuẩn bị hoặc hiệu chỉnh xe.";
+                return RedirectToAction("ChiTiet", new { id });
+            }
+            byte[] version = null;
+            if (!string.IsNullOrEmpty(phienBan))
+            {
+                try { version = Convert.FromBase64String(phienBan); }
+                catch (FormatException) { }
+                if (version == null || version.Length != 8)
+                {
+                    TempData["Error"] = "Phiên bản dữ liệu không hợp lệ. Vui lòng tải lại đơn.";
+                    return RedirectToAction("ChiTiet", new { id });
+                }
+            }
             if (line == null || soThuTu < 1 || soThuTu > line.SoLuong || string.IsNullOrWhiteSpace(soKhung) || soKhung.Length > 50 ||
                 (soMay != null && soMay.Length > 50) || !System.Text.RegularExpressions.Regex.IsMatch(soKhung,@"^[A-Za-z0-9 -]+$") ||
                 (!string.IsNullOrWhiteSpace(soMay) && !System.Text.RegularExpressions.Regex.IsMatch(soMay,@"^[A-Za-z0-9 -]+$"))) TempData["Error"]="Kiểm tra chi tiết đơn, số thứ tự, số khung/số máy (tối đa 50 ký tự ASCII).";
-            else if (TryWrite(() => Db.Database.ExecuteSqlCommand("EXEC dbo.usp_GhiXeBanGiao @MaChiTietDon,@SoThuTu,@SoKhung,@SoMay,@NguoiThucHien",
+            else if (TryWrite(() => Db.Database.ExecuteSqlCommand("EXEC dbo.usp_GhiXeBanGiao @MaChiTietDon,@SoThuTu,@SoKhung,@SoMay,@NguoiThucHien,@PhienBan",
                 new SqlParameter("@MaChiTietDon",maChiTietDon),new SqlParameter("@SoThuTu",soThuTu),
                 new SqlParameter("@SoKhung",SqlDbType.VarChar,50) { Value=soKhung.Trim() },
                 new SqlParameter("@SoMay",SqlDbType.VarChar,50) { Value=(object)soMay ?? DBNull.Value },
-                new SqlParameter("@NguoiThucHien",Current.MaNguoiDung)))) TempData["Success"]="Đã lưu xe bàn giao.";
+                new SqlParameter("@NguoiThucHien",Current.MaNguoiDung),
+                new SqlParameter("@PhienBan",SqlDbType.Binary,8) { Value=(object)version ?? DBNull.Value })))
+                TempData["Success"] = "Đã lưu thông tin chuẩn bị xe.";
             return RedirectToAction("ChiTiet",new { id });
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public ActionResult XacNhanBanGiao(int id)
+        {
+            var order = Db.DonHang.SingleOrDefault(x => x.MaDonHang == id);
+            if (!Staff || !CanRead(order)) return HttpNotFound();
+            if (!OrderRules.CanConfirmHandover(order))
+            {
+                TempData["Error"] = "Trạng thái đơn không cho phép xác nhận bàn giao.";
+            }
+            else if (TryWrite(() => Db.Database.ExecuteSqlCommand(
+                "EXEC dbo.usp_XacNhanBanGiao @MaDonHang,@NguoiThucHien",
+                new SqlParameter("@MaDonHang", id), new SqlParameter("@NguoiThucHien", Current.MaNguoiDung))))
+            {
+                TempData["Success"] = "Đã xác nhận bàn giao thực tế.";
+            }
+            return RedirectToAction("ChiTiet", new { id });
         }
 
         public ActionResult DoanhThu(DateTime? tuNgay, DateTime? denNgay, int? maChiNhanh, bool theoThang = false)
