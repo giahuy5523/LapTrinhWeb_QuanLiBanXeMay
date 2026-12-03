@@ -677,7 +677,8 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
 
             string candidate = baseSlug;
             int suffix = 2;
-            while (db.Xe.Any(x => x.Slug == candidate && (!currentId.HasValue || x.MaXe != currentId.Value)))
+            while (string.Equals(candidate, "index", StringComparison.OrdinalIgnoreCase)
+                || db.Xe.Any(x => x.Slug == candidate && (!currentId.HasValue || x.MaXe != currentId.Value)))
             {
                 string ending = "-" + suffix++;
                 candidate = baseSlug.Substring(0, Math.Min(baseSlug.Length, 160 - ending.Length)) + ending;
