@@ -43,6 +43,17 @@
         .admin-content { padding: clamp(1rem, 2.5vw, 2rem); }
         .admin-content > :first-child { margin-top: 0; }
         .admin-account { color: #526071; }
+        /* Keep admin navigation readable even when Bootstrap offcanvas styles are active. */
+        .admin-shell > .admin-sidebar { background-color: #172235 !important; color: #fff !important; }
+        .admin-shell > .admin-sidebar .admin-brand,
+        .admin-shell > .admin-sidebar .admin-brand:visited { color: #fff !important; }
+        .admin-shell > .admin-sidebar .admin-brand small { color: #c1cada !important; }
+        .admin-shell > .admin-sidebar .admin-nav .nav-link { color: #c1cada !important; }
+        .admin-shell > .admin-sidebar .admin-nav .nav-link:hover,
+        .admin-shell > .admin-sidebar .admin-nav .nav-link.active { color: #fff !important; }
+        .admin-shell > .admin-sidebar .admin-nav .nav-link.active { background-color: #1769e8 !important; }
+        .admin-header { position: relative; z-index: 1; }
+        .admin-content { color: #263247; }
         @@media (min-width: 992px) {
             .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 1030; }
             .admin-main { margin-left: 260px; }

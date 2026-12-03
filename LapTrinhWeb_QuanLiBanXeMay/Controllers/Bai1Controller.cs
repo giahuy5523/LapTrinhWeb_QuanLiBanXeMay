@@ -191,6 +191,17 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             {
                 color.HinhAnh = VariantImage(vehicleImages, color.MaBienThe);
             }
+            var stockByVariant = (from stock in Db.v_TonKhoKhaDung.AsNoTracking()
+                                  join branch in Db.ChiNhanh.AsNoTracking() on stock.MaChiNhanh equals branch.MaChiNhanh
+                                  where stock.MaXe == vehicle.MaXe && branch.HoatDong
+                                  group stock by stock.MaBienThe into grouped
+                                  select new { MaBienThe = grouped.Key, Available = grouped.Sum(item => item.SoLuongCoTheBan) ?? 0 })
+                                 .ToDictionary(item => item.MaBienThe, item => item.Available);
+            foreach (var color in colors)
+            {
+                int available;
+                if (stockByVariant.TryGetValue(color.MaBienThe, out available)) color.SoLuongCoTheBan = available;
+            }
             var selectedColor = colors.FirstOrDefault(c => c.MaBienThe == maBienThe) ?? colors.FirstOrDefault();
 
             var relatedVehicles = Db.Xe.AsNoTracking()

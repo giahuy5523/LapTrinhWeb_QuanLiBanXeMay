@@ -4,6 +4,9 @@
     ViewBag.Title = Model.TenXe;
     var selectedColor = Model.MauSac.FirstOrDefault(m => m.MaBienThe == Model.MaBienTheDaChon);
     var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var discountPercent = Model.GiaNiemYet > 0 && Model.GiaBan < Model.GiaNiemYet
+        ? (int)Math.Round((Model.GiaNiemYet - Model.GiaBan) * 100m / Model.GiaNiemYet)
+        : 0;
     Func<string, string> imageUrl = path => string.IsNullOrWhiteSpace(path)
         ? Url.Content("~/Content/Reference/logo.png")
         : Url.Content(path.StartsWith("~/") ? path : "~/" + path.TrimStart('/'));
@@ -27,20 +30,30 @@
         <div class="col-lg-6 product-detail-summary">
             <p class="text-secondary mb-1">@Model.ThuongHieu</p>
             <h1 class="h2 fw-bold">@Model.TenXe</h1>
-            <div class="d-flex flex-wrap align-items-baseline gap-3 my-3">
-                <span class="fs-3 fw-bold text-danger text-nowrap">@Model.GiaBan.ToString("N0", culture) ₫</span>
+            <div class="product-price-block my-3">
+                <div class="d-flex flex-wrap align-items-baseline gap-3">
+                    <span class="fs-3 fw-bold text-danger text-nowrap">@Model.GiaBan.ToString("N0", culture) ₫</span>
                 @if (Model.GiaBan < Model.GiaNiemYet)
                 {
                     <del class="text-secondary text-nowrap">@Model.GiaNiemYet.ToString("N0", culture) ₫</del>
-                    <span class="badge text-bg-danger">Khuyến mãi</span>
+                    <span class="product-discount-badge">-@discountPercent%</span>
+                }
+                </div>
+                @if (Model.GiaBan < Model.GiaNiemYet)
+                {
+                    <small class="text-secondary">Tiết kiệm @((Model.GiaNiemYet - Model.GiaBan).ToString("N0", culture)) ₫</small>
                 }
             </div>
 
-            @if (Model.GiaBan < Model.GiaNiemYet && Model.KetThucKhuyenMai.HasValue)
+            @if (Model.GiaBan < Model.GiaNiemYet)
             {
                 <div class="vehicle-promotion">
-                    <strong>@Model.TenKhuyenMai</strong>
-                    <div>Đến @Model.KetThucKhuyenMai.Value.AddHours(7).ToString("HH:mm dd/MM/yyyy", culture) (giờ Việt Nam)</div>
+                    <div class="vehicle-promotion-heading"><span aria-hidden="true">🎁</span><strong>ƯU ĐÃI ĐANG ÁP DỤNG</strong></div>
+                    <strong class="vehicle-promotion-name">@(string.IsNullOrWhiteSpace(Model.TenKhuyenMai) ? "Giảm giá trực tiếp cho sản phẩm" : Model.TenKhuyenMai)</strong>
+                    @if (Model.KetThucKhuyenMai.HasValue)
+                    {
+                        <div class="vehicle-promotion-date">Áp dụng đến @Model.KetThucKhuyenMai.Value.AddHours(7).ToString("HH:mm · dd/MM/yyyy", culture) (giờ Việt Nam)</div>
+                    }
                 </div>
             }
 
@@ -54,7 +67,7 @@
                     @foreach (var color in Model.MauSac)
                     {
                         <label class="border rounded p-2 text-center" style="cursor:pointer;min-width:120px">
-                            <input type="radio" name="maBienThe" value="@color.MaBienThe" data-vehicle-color="true" data-image-url="@imageUrl(color.HinhAnh ?? Model.AnhChinh)" data-color-name="@color.TenMau" required="required" checked="@(color.MaBienThe == Model.MaBienTheDaChon)" />
+                            <input type="radio" name="maBienThe" value="@color.MaBienThe" data-vehicle-color="true" data-image-url="@imageUrl(color.HinhAnh ?? Model.AnhChinh)" data-color-name="@color.TenMau" data-stock="@color.SoLuongCoTheBan" required="required" checked="@(color.MaBienThe == Model.MaBienTheDaChon)" />
                             @if (!string.IsNullOrWhiteSpace(color.HinhAnh))
                             {
                                 <img src="@imageUrl(color.HinhAnh)" alt="@color.TenMau" width="96" height="72" class="d-block mb-1" style="object-fit:contain" />
@@ -67,6 +80,10 @@
                         </label>
                     }
                     </div>
+                    <p class="vehicle-stock mt-3 mb-0" aria-live="polite">
+                        <span class="vehicle-stock-dot"></span>
+                        Còn <strong id="vehicle-stock-count">@(selectedColor == null ? 0 : selectedColor.SoLuongCoTheBan)</strong> xe có thể bán
+                    </p>
                     <div class="d-flex flex-wrap align-items-end gap-3 mt-3">
                         <div>
                             <label class="form-label" for="quantity">Số lượng</label>
@@ -86,22 +103,35 @@
     </div>
 
 
-    <section class="mt-5 pt-4 border-top product-description">
-        <h2 class="h3 mb-4">Thông tin bổ sung</h2>
+    <section class="product-description mt-5">
+        <div class="product-description-heading"><span class="product-section-kicker">TÌM HIỂU SẢN PHẨM</span><h2>Thông tin bổ sung</h2><p>Thông tin chi tiết giúp bạn chọn chiếc xe phù hợp.</p></div>
         @if (!string.IsNullOrWhiteSpace(Model.MoTa))
         {
-            <div class="mb-4"><h3 class="h5">Mô tả</h3><p class="text-body-secondary">@Model.MoTa</p></div>
+            <article class="product-info-card product-info-description"><span class="product-info-icon" aria-hidden="true">✦</span><div><h3>Mô tả sản phẩm</h3><p>@Model.MoTa</p></div></article>
         }
-        <h3 class="h5">Thông số kỹ thuật</h3>
-        @if (string.IsNullOrWhiteSpace(Model.ThongSo))
-        {
-            <p class="text-body-secondary">Chưa có thông số kỹ thuật đã xác minh.</p>
-        }
-        else
-        {
-            <div class="border rounded p-3 bg-white">@Html.Raw(HttpUtility.HtmlEncode(Model.ThongSo).Replace("\r\n", "<br />").Replace("\n", "<br />"))</div>
-        }
+        <article class="product-info-card product-spec-card"><span class="product-info-icon" aria-hidden="true">⚙</span><div class="w-100"><h3>Thông số kỹ thuật</h3>
+            @if (string.IsNullOrWhiteSpace(Model.ThongSo))
+            {
+                <p>Chưa có thông số kỹ thuật đã xác minh.</p>
+            }
+            else
+            {
+                <div class="product-spec-content">@Html.Raw(HttpUtility.HtmlEncode(Model.ThongSo).Replace("\r\n", "<br />").Replace("\n", "<br />"))</div>
+            }
+        </div></article>
     </section>
+
+    <script>
+        (function () {
+            var radios = document.querySelectorAll('[data-vehicle-color]');
+            var stock = document.getElementById('vehicle-stock-count');
+            radios.forEach(function (radio) {
+                radio.addEventListener('change', function () {
+                    if (radio.checked && stock) stock.textContent = radio.getAttribute('data-stock') || '0';
+                });
+            });
+        }());
+    </script>
 
     @if (Model.XeLienQuan != null && Model.XeLienQuan.Any())
     {

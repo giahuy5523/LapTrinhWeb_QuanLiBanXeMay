@@ -31,13 +31,13 @@
             <div class="auth-field">
                 @Html.LabelFor(m => m.MatKhau)
                 <span class="auth-field-icon" aria-hidden="true">♙</span>
-                @Html.PasswordFor(m => m.MatKhau, new { autocomplete = "new-password", placeholder = "Tạo mật khẩu", required = "required" })
+                @Html.PasswordFor(m => m.MatKhau, new { autocomplete = "new-password", placeholder = "Tạo mật khẩu", minlength = "6", required = "required" })
                 @Html.ValidationMessageFor(m => m.MatKhau)
             </div>
             <div class="auth-field">
                 @Html.LabelFor(m => m.NhapLaiMatKhau)
                 <span class="auth-field-icon" aria-hidden="true">♙</span>
-                @Html.PasswordFor(m => m.NhapLaiMatKhau, new { autocomplete = "new-password", placeholder = "Nhập lại mật khẩu", required = "required" })
+                @Html.PasswordFor(m => m.NhapLaiMatKhau, new { autocomplete = "new-password", placeholder = "Nhập lại mật khẩu", minlength = "6", required = "required" })
                 @Html.ValidationMessageFor(m => m.NhapLaiMatKhau)
             </div>
             <button class="auth-submit" type="submit">Đăng ký <span aria-hidden="true">→</span></button>
