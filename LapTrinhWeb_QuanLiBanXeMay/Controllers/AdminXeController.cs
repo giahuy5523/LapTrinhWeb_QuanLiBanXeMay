@@ -433,6 +433,9 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 }
 
                 var variant = db.BienTheXe.Single(x => x.MaBienThe == variantId);
+                if (string.IsNullOrWhiteSpace(input.TenMau))
+                    continue;
+
                 string currentColorName = db.MauSac.Where(x => x.MaMau == variant.MaMau).Select(x => x.TenMau).FirstOrDefault();
                 if (!string.Equals(currentColorName, input.TenMau.Trim(), StringComparison.OrdinalIgnoreCase) &&
                     (db.ChiTietDonHang.Any(x => x.MaBienThe == variantId) || db.ChiTietGioHang.Any(x => x.MaBienThe == variantId)))
