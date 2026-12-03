@@ -77,7 +77,7 @@
                                 @if (discount > 0) { <span class="search-discount">-@discount%</span> }
                             </a>
                             <div class="search-product-info">
-                                <span class="product-brand">VINFAST</span>
+                                <span class="product-brand">@((item.ThuongHieu ?? "").ToUpperInvariant())</span>
                                 <h2><a href="@Url.Action("ChiTietXe", "Bai1", new { id = item.MaXe })">@item.TenXe</a></h2>
                                 <div class="search-price"><strong>@item.GiaBan.ToString("N0", culture) ₫</strong>@if (item.GiaBan < item.GiaNiemYet) { <del>@item.GiaNiemYet.ToString("N0", culture) ₫</del> }</div>
                                 <a class="search-detail-link" href="@Url.Action("ChiTietXe", "Bai1", new { id = item.MaXe })">Xem chi tiết <span aria-hidden="true">→</span></a>
