@@ -134,6 +134,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                     {
                         MaXe = x.MaXe,
                         TenXe = x.TenXe,
+                        ThuongHieu = x.ThuongHieu,
                         GiaNiemYet = x.GiaNiemYet,
                         GiaBan = salePrice
                     }).ToList();

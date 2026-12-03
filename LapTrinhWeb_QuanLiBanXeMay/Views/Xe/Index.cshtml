@@ -95,7 +95,7 @@
                                 <span class="product-option">Chi tiết →</span>
                             </a>
                             <div class="product-info">
-                                <span class="product-brand">VINFAST</span>
+                                <span class="product-brand">@((x.ThuongHieu ?? "").ToUpperInvariant())</span>
                                 <h3><a href="@link">@x.TenXe.ToUpperInvariant()</a></h3>
                                 <div class="product-price">
                                     <strong>@x.GiaBan.ToString("N0", culture)₫</strong>
