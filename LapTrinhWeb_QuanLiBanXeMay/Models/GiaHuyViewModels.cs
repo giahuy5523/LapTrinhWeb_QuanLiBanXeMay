@@ -63,6 +63,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public string TenMau { get; set; }
         public string MaHex { get; set; }
         public string HinhAnh { get; set; }
+        public int SoLuongCoTheBan { get; set; }
     }
     public class RelatedVehicle
     {
