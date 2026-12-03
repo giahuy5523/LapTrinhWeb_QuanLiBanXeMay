@@ -1,52 +1,6 @@
 @model LapTrinhWeb_QuanLiBanXeMay.Models.OrderPage
 @using LapTrinhWeb_QuanLiBanXeMay.Models
-@{
-    Layout = Model.Staff ? "~/Views/Shared/_LayoutAdmin.cshtml" : "~/Views/Shared/_LayoutBai1.cshtml";
-    ViewBag.Title = Model.Staff ? "Quản lý đơn hàng" : "Đơn #" + Model.Don.MaDonHang;
-    var d = Model.Don;
-    var next = OrderRules.Next(d, Model.Staff);
-}
-@if (Model.Staff)
-{
-    <style>
-        .panel {
-            background: #fff;
-            border: 1px solid #e1e7ef;
-            border-radius: 12px;
-            padding: 24px;
-            margin-bottom: 24px
-        }
-
-            .panel h2 {
-                font-size: 19px;
-                font-weight: 600;
-                margin-bottom: 20px
-            }
-
-            .panel small {
-                color: #777;
-                font-size: 13px
-            }
-
-            .panel label {
-                display: block;
-                margin: 12px 0 6px;
-                font-size: 14px
-            }
-
-        .actions {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            align-items: end
-        }
-
-        .money {
-            text-align: right;
-            white-space: nowrap
-        }
-    </style>
-}
+@{Layout = "~/Views/Shared/_LayoutBai1.cshtml"; ViewBag.Title = "Đơn #" + Model.Don.MaDonHang; var d = Model.Don; var next = OrderRules.Next(d, Model.Staff);}
 <h1>Đơn #@d.MaDonHang <span class="badge bg-secondary fs-6">@OrderRules.Label(d.TrangThai)</span></h1>
 <section class="panel">
     <h2>Thông tin nhận xe</h2><p>@d.TenNguoiNhan · @d.DienThoaiNhan</p><p>@(d.HinhThucNhan=="TaiCuaHang"?"Nhận tại cửa hàng":"Giao tận nơi") · Chi nhánh @d.MaChiNhanh</p><p>@d.DiaChiNhan</p><p>Ghi chú: @d.GhiChu</p><p>Đặt lúc @d.NgayDat.AddHours(7).ToString("dd/MM/yyyy HH:mm") (Việt Nam)</p>

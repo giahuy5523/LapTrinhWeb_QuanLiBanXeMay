@@ -1,55 +1,7 @@
 @model System.Collections.Generic.List<LapTrinhWeb_QuanLiBanXeMay.Models.DonHang>
 @using LapTrinhWeb_QuanLiBanXeMay.Models
-@{
-    var isStaff = (bool)ViewBag.Staff;
-    Layout = isStaff ? "~/Views/Shared/_LayoutAdmin.cshtml" : "~/Views/Shared/_LayoutBai1.cshtml";
-    ViewBag.Title = isStaff ? "Quản lý đơn hàng" : "Đơn hàng";
-}
-@if (isStaff)
-{
-    <style>
-        .panel {
-            background: #fff;
-            border: 1px solid #e1e7ef;
-            border-radius: 12px;
-            padding: 24px;
-            margin-bottom: 24px
-        }
-
-            .panel h2 {
-                font-size: 19px;
-                font-weight: 600;
-                margin-bottom: 20px
-            }
-
-            .panel small {
-                color: #777;
-                font-size: 13px
-            }
-
-            .panel label {
-                display: block;
-                margin: 12px 0 6px;
-                font-size: 14px
-            }
-
-        .actions {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            align-items: end
-        }
-
-        .money {
-            text-align: right;
-            white-space: nowrap
-        }
-    </style>
-}
-else
-{
-    <h1>Đơn hàng của tôi</h1>
-}
+@{Layout = "~/Views/Shared/_LayoutBai1.cshtml"; ViewBag.Title = "Đơn hàng";}
+<h1>@(ViewBag.Staff ? "Quản lý đơn hàng" : "Đơn hàng của tôi")</h1>
 <section class="panel">
     @using (Html.BeginForm("DonHang", "Bai1", FormMethod.Get))
     {<div class="actions"><div><label for="order">Mã đơn</label><input id="order" class="form-control" name="maDonHang" type="number" min="1" value="@ViewBag.Order" /></div><div><label for="state">Trạng thái</label><select id="state" class="form-select" name="trangThai"><option value="">Tất cả</option>@foreach (var state in OrderRules.States)
