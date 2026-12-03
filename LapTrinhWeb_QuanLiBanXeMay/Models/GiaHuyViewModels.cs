@@ -54,6 +54,8 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public string TenKhuyenMai { get; set; }
         public DateTime? KetThucKhuyenMai { get; set; }
         public int? MaBienTheDaChon { get; set; }
+        public int? MaChiNhanhDaChon { get; set; }
+        public List<ChiNhanh> ChiNhanh { get; set; }
         public List<VehicleColorOption> MauSac { get; set; }
         public List<RelatedVehicle> XeLienQuan { get; set; }
     }
@@ -121,6 +123,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public List<XeBanGiao> Vehicles { get; set; }
         public ThanhToan Payment { get; set; }
         public bool Staff { get; set; }
+        public string[] NextStates { get; set; }
     }
     public class RevenuePage
     {
@@ -148,6 +151,17 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
                 (order.TrangThai == "ChoXacNhan" || order.TrangThai == "DaXacNhan" || order.TrangThai == "DangGiao");
         }
 
+        public static bool CanComplete(ThanhToan payment, IEnumerable<ChiTietDonHang> lines, IEnumerable<XeBanGiao> vehicles)
+        {
+            if (payment == null || payment.TrangThai != "ThanhCong" || lines == null || vehicles == null) return false;
+            var orderLines = lines.ToList();
+            if (!orderLines.Any()) return false;
+            var handoverCounts = vehicles.GroupBy(vehicle => vehicle.MaChiTietDon)
+                .ToDictionary(group => group.Key, group => group.Count());
+            return orderLines.All(line => handoverCounts.ContainsKey(line.MaChiTietDon) &&
+                handoverCounts[line.MaChiTietDon] == line.SoLuong);
+        }
+
         public static readonly string[] States = { "ChoXacNhan", "DaXacNhan", "DangGiao", "HoanTat", "DaHuy" };
         public static string Label(string state)
         {
@@ -160,12 +174,16 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
                 default: return state;
             }
         }
-        public static string[] Next(DonHang order, bool staff)
+        public static string[] Next(DonHang order, bool staff, bool canComplete)
         {
             if (!staff) return order.TrangThai == "ChoXacNhan" ? new[] { "DaHuy" } : new string[0];
             if (order.TrangThai == "ChoXacNhan") return new[] { "DaXacNhan", "DaHuy" };
-            if (order.TrangThai == "DaXacNhan") return new[] { order.HinhThucNhan == "GiaoTanNoi" ? "DangGiao" : "HoanTat", "DaHuy" };
-            if (order.TrangThai == "DangGiao") return new[] { "HoanTat" };
+            if (order.TrangThai == "DaXacNhan")
+            {
+                if (order.HinhThucNhan == "GiaoTanNoi") return new[] { "DangGiao", "DaHuy" };
+                return canComplete ? new[] { "HoanTat", "DaHuy" } : new[] { "DaHuy" };
+            }
+            if (order.TrangThai == "DangGiao" && canComplete) return new[] { "HoanTat" };
             return new string[0];
         }
     }

@@ -1,6 +1,6 @@
 @model LapTrinhWeb_QuanLiBanXeMay.Models.OrderPage
 @using LapTrinhWeb_QuanLiBanXeMay.Models
-@{Layout="~/Views/Shared/_LayoutBai1.cshtml"; ViewBag.Title="Đơn #"+Model.Don.MaDonHang;var d=Model.Don;var next=OrderRules.Next(d,Model.Staff);}
+@{Layout="~/Views/Shared/_LayoutBai1.cshtml"; ViewBag.Title="Đơn #"+Model.Don.MaDonHang;var d=Model.Don;var next=Model.NextStates;}
 <h1>Đơn #@d.MaDonHang <span class="badge bg-secondary fs-6">@OrderRules.Label(d.TrangThai)</span></h1>
 <section class="panel"><h2>Thông tin nhận xe</h2><p>@d.TenNguoiNhan · @d.DienThoaiNhan</p><p>@(d.HinhThucNhan=="TaiCuaHang"?"Nhận tại cửa hàng":"Giao tận nơi") · Chi nhánh @d.MaChiNhanh</p><p>@d.DiaChiNhan</p><p>Ghi chú: @d.GhiChu</p><p>Đặt lúc @d.NgayDat.AddHours(7).ToString("dd/MM/yyyy HH:mm") (Việt Nam)</p>
 <div class="table-responsive"><table class="table"><thead><tr><th>Xe / màu lúc mua</th><th>Số lượng</th><th class="money">Giá gốc</th><th class="money">Giảm / xe</th><th class="money">Thành tiền</th></tr></thead><tbody>@foreach(var c in Model.Lines){<tr><td>@c.TenXeLucMua · @c.MauLucMua</td><td>@c.SoLuong</td><td class="money">@c.GiaGoc.ToString("N0") đ</td><td class="money">@c.GiamMoiXe.ToString("N0") đ</td><td class="money">@((c.ThanhTien??0).ToString("N0")) đ</td></tr>}</tbody></table></div><p class="money">Tiền xe @d.TienHang.ToString("N0") đ + phí giao @d.PhiGiaoHang.ToString("N0") đ</p><p class="money fs-5"><strong>Tổng @((d.TongThanhToan??0).ToString("N0")) đ</strong></p></section>

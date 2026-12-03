@@ -17,11 +17,16 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers.Auth
         private readonly QuanLyXeDienEntities db = new QuanLyXeDienEntities();
 
         [HttpGet]
-        public ActionResult Register() { return View(); }
+        public ActionResult Register(string returnUrl)
+        {
+            ViewBag.ReturnUrl = SafeReturnUrl(returnUrl);
+            return View();
+        }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public ActionResult Register(RegisterViewModel model)
+        public ActionResult Register(RegisterViewModel model, string returnUrl)
         {
+            ViewBag.ReturnUrl = SafeReturnUrl(returnUrl);
             if (!ModelState.IsValid) return View(model);
 
             string email = model.Email.Trim();
@@ -29,7 +34,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers.Auth
             if (db.NguoiDung.Any(x => x.EmailChuan == normalizedEmail))
             {
                 TempData["AccountMessage"] = "Nếu thông tin hợp lệ, bạn có thể đăng nhập.";
-                return RedirectToAction("Login");
+                return RedirectToAction("Login", new { returnUrl = SafeReturnUrl(returnUrl) });
             }
 
             var customerRole = db.VaiTro.SingleOrDefault(x => x.TenVaiTro == "KhachHang");
@@ -66,7 +71,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers.Auth
                 {
                     // Do not disclose whether an email is already registered.
                     TempData["AccountMessage"] = "Nếu thông tin hợp lệ, bạn có thể đăng nhập.";
-                    return RedirectToAction("Login");
+                    return RedirectToAction("Login", new { returnUrl = SafeReturnUrl(returnUrl) });
                 }
 
                 System.Diagnostics.Trace.TraceError(ex.ToString());
@@ -75,15 +80,20 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers.Auth
             }
 
             TempData["AccountMessage"] = "Nếu thông tin hợp lệ, bạn có thể đăng nhập.";
-            return RedirectToAction("Login");
+            return RedirectToAction("Login", new { returnUrl = SafeReturnUrl(returnUrl) });
         }
 
         [HttpGet]
-        public ActionResult Login() { return View(); }
+        public ActionResult Login(string returnUrl)
+        {
+            ViewBag.ReturnUrl = SafeReturnUrl(returnUrl);
+            return View();
+        }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public ActionResult Login(LoginViewModel model)
+        public ActionResult Login(LoginViewModel model, string returnUrl)
         {
+            ViewBag.ReturnUrl = SafeReturnUrl(returnUrl);
             if (!ModelState.IsValid) return View(model);
 
             string email = model.Email.Trim().ToLowerInvariant();
@@ -116,11 +126,11 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers.Auth
             // Abandon the pre-authentication session, then restore only the user ID in
             // a short-lived encrypted bridge cookie after ASP.NET rotates the session ID.
             BeginFreshSession(user.MaNguoiDung);
-            return RedirectToAction("CompleteLogin");
+            return RedirectToAction("CompleteLogin", new { returnUrl = SafeReturnUrl(returnUrl) });
         }
 
         [HttpGet]
-        public ActionResult CompleteLogin()
+        public ActionResult CompleteLogin(string returnUrl)
         {
             int userId;
             var cookie = Request.Cookies[TransitionCookieName];
@@ -137,14 +147,14 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers.Auth
                 ticket.UserData != "session-transition" || !int.TryParse(ticket.Name, out userId))
             {
                 ExpireTransitionCookie();
-                return RedirectToAction("Login");
+                return RedirectToAction("Login", new { returnUrl = SafeReturnUrl(returnUrl) });
             }
 
             var user = db.NguoiDung.SingleOrDefault(x => x.MaNguoiDung == userId && x.HoatDong);
             if (user == null)
             {
                 ExpireTransitionCookie();
-                return RedirectToAction("Login");
+                return RedirectToAction("Login", new { returnUrl = SafeReturnUrl(returnUrl) });
             }
 
             string role = db.VaiTro.Where(x => x.MaVaiTro == user.MaVaiTro)
@@ -159,6 +169,8 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers.Auth
             Session["HoTen"] = user.HoTen;
             Session["VaiTro"] = role;
             ExpireTransitionCookie();
+            string safeReturnUrl = SafeReturnUrl(returnUrl);
+            if (safeReturnUrl != null) return Redirect(safeReturnUrl);
             return RedirectToAction("Index", "Bai1");
         }
 
@@ -169,6 +181,13 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers.Auth
             Session.Abandon();
             ExpireTransitionCookie();
             return RedirectToAction("Login");
+        }
+
+        private string SafeReturnUrl(string returnUrl)
+        {
+            return !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+                ? returnUrl
+                : null;
         }
 
         private void BeginFreshSession(int userId)

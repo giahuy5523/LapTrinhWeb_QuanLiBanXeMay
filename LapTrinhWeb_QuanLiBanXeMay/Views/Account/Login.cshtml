@@ -16,6 +16,7 @@
         @using (Html.BeginRouteForm("AuthAccount", new { action = "Login" }, FormMethod.Post, new { @class = "auth-form" }))
         {
             @Html.AntiForgeryToken()
+            @Html.Hidden("returnUrl", ViewBag.ReturnUrl as string)
             @Html.ValidationSummary(true, "", new { @class = "auth-validation-summary" })
             <div class="auth-field">
                 @Html.LabelFor(m => m.Email)
@@ -31,6 +32,6 @@
             </div>
             <button class="auth-submit" type="submit">Đăng nhập <span aria-hidden="true">→</span></button>
         }
-        <p class="auth-switch">Bạn chưa có tài khoản? <a href="@Url.RouteUrl("AuthAccount", new { action = "Register" })">Đăng ký ngay</a></p>
+        <p class="auth-switch">Bạn chưa có tài khoản? <a href="@Url.RouteUrl("AuthAccount", new { action = "Register", returnUrl = ViewBag.ReturnUrl as string })">Đăng ký ngay</a></p>
     </div>
 </section>

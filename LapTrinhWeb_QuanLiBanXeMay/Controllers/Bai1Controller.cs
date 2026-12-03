@@ -23,10 +23,10 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             // Đạt sets the numeric user id in this server-side session after successful login.
             int id;
             if (!int.TryParse(Convert.ToString(Session["MaNguoiDung"]), out id)) {
-                context.Result = RedirectToRoute("AuthAccount", new { action = "Login" }); return;
+                context.Result = RedirectToRoute("AuthAccount", new { action = "Login", returnUrl = LoginReturnUrl() }); return;
             }
             Current = Db.NguoiDung.SingleOrDefault(x => x.MaNguoiDung == id && x.HoatDong);
-            if (Current == null) { context.Result = RedirectToRoute("AuthAccount", new { action = "Login" }); return; }
+            if (Current == null) { context.Result = RedirectToRoute("AuthAccount", new { action = "Login", returnUrl = LoginReturnUrl() }); return; }
             Role = Db.VaiTro.Where(x => x.MaVaiTro == Current.MaVaiTro).Select(x => x.TenVaiTro).Single();
             ViewBag.GiaHuyRole = Role;
             base.OnActionExecuting(context);
@@ -36,6 +36,22 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             if (context.Result == null && cartActions.Contains(context.ActionDescriptor.ActionName) && Role != "KhachHang")
                 context.Result = new HttpStatusCodeResult(403);
         }
+        private string LoginReturnUrl()
+        {
+            if (string.Equals(Request.HttpMethod, "POST", StringComparison.OrdinalIgnoreCase))
+            {
+                string postedReturnUrl = Request.Form["returnUrl"];
+                if (Url.IsLocalUrl(postedReturnUrl)) return postedReturnUrl;
+
+                var referrer = Request.UrlReferrer;
+                if (referrer != null && Request.Url != null &&
+                    string.Equals(referrer.Authority, Request.Url.Authority, StringComparison.OrdinalIgnoreCase))
+                    return referrer.PathAndQuery;
+            }
+
+            return Request.RawUrl;
+        }
+
         private IQueryable<HomeProduct> CatalogPrices()
         {
             return from x in Db.Xe.AsNoTracking()
@@ -163,7 +179,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
         }
 
         // Trang chi tiết hỗ trợ truy cập bằng ID hoặc slug; ưu tiên ID nếu truyền cả hai.
-        public ActionResult ChiTietXe(int? id, string slug, int? maBienThe = null)
+        public ActionResult ChiTietXe(int? id, string slug, int? maBienThe = null, int? maChiNhanh = null)
         {
             if (!id.HasValue && string.IsNullOrWhiteSpace(slug))
                 return new HttpStatusCodeResult(400, "Cần truyền id hoặc slug của xe.");
@@ -191,11 +207,13 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             {
                 color.HinhAnh = VariantImage(vehicleImages, color.MaBienThe);
             }
+            var branches = Db.ChiNhanh.AsNoTracking().Where(x => x.HoatDong).OrderBy(x => x.TenChiNhanh).ToList();
+            var selectedBranch = branches.FirstOrDefault(x => x.MaChiNhanh == maChiNhanh) ?? branches.FirstOrDefault();
+            int? selectedBranchId = selectedBranch == null ? (int?)null : selectedBranch.MaChiNhanh;
             var stockByVariant = (from stock in Db.v_TonKhoKhaDung.AsNoTracking()
                                   join branch in Db.ChiNhanh.AsNoTracking() on stock.MaChiNhanh equals branch.MaChiNhanh
-                                  where stock.MaXe == vehicle.MaXe && branch.HoatDong
-                                  group stock by stock.MaBienThe into grouped
-                                  select new { MaBienThe = grouped.Key, Available = grouped.Sum(item => item.SoLuongCoTheBan) ?? 0 })
+                                  where stock.MaXe == vehicle.MaXe && branch.HoatDong && selectedBranchId.HasValue && stock.MaChiNhanh == selectedBranchId.Value
+                                  select new { stock.MaBienThe, Available = stock.SoLuongCoTheBan ?? 0 })
                                  .ToDictionary(item => item.MaBienThe, item => item.Available);
             foreach (var color in colors)
             {
@@ -238,6 +256,8 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 ThongSo = vehicle.ThongSo,
                 AnhChinh = mainImage,
                 MaBienTheDaChon = selectedColor == null ? (int?)null : selectedColor.MaBienThe,
+                MaChiNhanhDaChon = selectedBranchId,
+                ChiNhanh = branches,
                 MauSac = colors,
                 XeLienQuan = related
             });
@@ -299,7 +319,14 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                     cart = new GioHang { MaNguoiDung=Current.MaNguoiDung, MaChiNhanh=selectedBranch };
                     Db.GioHang.Add(cart); Db.SaveChanges();
                 }
-                if (maChiNhanh.HasValue && cart.MaChiNhanh != maChiNhanh.Value) throw new InvalidOperationException("Giỏ hàng đang thuộc chi nhánh khác.");
+                if (maChiNhanh.HasValue && cart.MaChiNhanh != maChiNhanh.Value)
+                {
+                    if (!Db.ChiNhanh.Any(x => x.MaChiNhanh == maChiNhanh.Value && x.HoatDong))
+                        throw new InvalidOperationException("Chi nhánh không hợp lệ.");
+                    if (Db.ChiTietGioHang.Any(x => x.MaGioHang == cart.MaGioHang))
+                        throw new InvalidOperationException("Giỏ hàng đang có xe ở chi nhánh khác. Hãy xóa hết xe hoặc đổi chi nhánh trong giỏ hàng.");
+                    cart.MaChiNhanh = maChiNhanh.Value;
+                }
                 var line = Db.ChiTietGioHang.SingleOrDefault(x => x.MaGioHang == cart.MaGioHang && x.MaBienThe == maBienThe);
                 long total = (long)(line == null ? 0 : line.SoLuong) + soLuong;
                 if (soLuong < 1 || total > int.MaxValue) throw new InvalidOperationException("Số lượng không hợp lệ.");
@@ -461,18 +488,34 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
         {
             var order=Db.DonHang.SingleOrDefault(x => x.MaDonHang == id);
             if (!CanRead(order)) return HttpNotFound();
+            var lines = Db.ChiTietDonHang.Where(x => x.MaDonHang == id).ToList();
+            var vehicles = (from g in Db.XeBanGiao join c in Db.ChiTietDonHang on g.MaChiTietDon equals c.MaChiTietDon where c.MaDonHang == id select g).ToList();
+            var payment = Db.ThanhToan.SingleOrDefault(x => x.MaDonHang == id);
+            bool canComplete = OrderRules.CanComplete(payment, lines, vehicles);
             return View(new OrderPage { Don=order, Staff=Staff,
-                Lines=Db.ChiTietDonHang.Where(x => x.MaDonHang == id).ToList(),
+                Lines=lines,
                 History=Db.LichSuDonHang.Where(x => x.MaDonHang == id).OrderBy(x => x.ThoiDiem).ThenBy(x => x.MaLichSu).ToList(),
-                Vehicles=(from g in Db.XeBanGiao join c in Db.ChiTietDonHang on g.MaChiTietDon equals c.MaChiTietDon where c.MaDonHang == id select g).ToList(),
-                Payment=Db.ThanhToan.SingleOrDefault(x => x.MaDonHang == id) });
+                Vehicles=vehicles,
+                Payment=payment,
+                NextStates=OrderRules.Next(order, Staff, canComplete) });
         }
         [HttpPost, ValidateAntiForgeryToken]
         public ActionResult TrangThai(int id, string trangThaiMoi, string lyDo)
         {
             var order=Db.DonHang.SingleOrDefault(x => x.MaDonHang == id);
             if (!CanRead(order)) return HttpNotFound();
-            if (!OrderRules.Next(order,Staff).Contains(trangThaiMoi) || (lyDo != null && lyDo.Length > 500) ||
+            bool canComplete = false;
+            if (trangThaiMoi == "HoanTat")
+            {
+                var payment = Db.ThanhToan.SingleOrDefault(x => x.MaDonHang == id);
+                var lines = Db.ChiTietDonHang.Where(x => x.MaDonHang == id).ToList();
+                var vehicles = (from item in Db.XeBanGiao
+                                join line in Db.ChiTietDonHang on item.MaChiTietDon equals line.MaChiTietDon
+                                where line.MaDonHang == id
+                                select item).ToList();
+                canComplete = OrderRules.CanComplete(payment, lines, vehicles);
+            }
+            if (!OrderRules.Next(order, Staff, canComplete).Contains(trangThaiMoi) || (lyDo != null && lyDo.Length > 500) ||
                 (trangThaiMoi == "DaHuy" && string.IsNullOrWhiteSpace(lyDo))) {
                 TempData["Error"]="Trạng thái hoặc lý do hủy không hợp lệ.";
             } else if (TryWrite(() => Db.Database.ExecuteSqlCommand("EXEC dbo.usp_DoiTrangThaiDon @MaDonHang,@NguoiThucHien,@TrangThaiMoi,@LyDo",
@@ -565,6 +608,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 var sql = ex as SqlException ?? ex.GetBaseException() as SqlException;
                 if (sql == null) throw;
                 if (sql.Number >= 50000 && sql.Number < 51000) TempData["Error"] = sql.Message;
+                else if (sql.Number == 8144 || sql.Number == 201) TempData["Error"] = "Cơ sở dữ liệu chưa cập nhật thủ tục đặt hàng. Hãy chạy tools/CapNhatThuTucDatHang.sql bằng SSMS rồi thử lại.";
                 else if (sql.Number == 2601 || sql.Number == 2627) TempData["Error"] = "Dữ liệu đã tồn tại. Vui lòng tải lại và kiểm tra.";
                 else { System.Diagnostics.Trace.TraceError(ex.ToString()); TempData["Error"] = "Chưa lưu được dữ liệu. Vui lòng thử lại."; }
                 return false;

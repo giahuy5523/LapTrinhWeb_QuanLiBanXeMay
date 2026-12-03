@@ -15,10 +15,14 @@
 <div class="container py-4 product-detail-page">
     <div class="row g-4 g-lg-5 product-detail-grid">
         <div class="col-lg-6 product-detail-gallery">
-            <div class="product-main-photo"><img id="vehicle-main-image" class="img-fluid w-100 rounded-3 border" src="@imageUrl((selectedColor == null ? null : selectedColor.HinhAnh) ?? Model.AnhChinh)" alt="@Model.TenXe" data-vehicle-name="@Model.TenXe" /></div>
+            <div class="product-main-photo"><img id="vehicle-main-image" class="img-fluid w-100 rounded-3 border" src="@imageUrl(Model.AnhChinh ?? (selectedColor == null ? null : selectedColor.HinhAnh))" alt="@Model.TenXe" data-vehicle-name="@Model.TenXe" /></div>
             @if (Model.MauSac != null && Model.MauSac.Any(m => !string.IsNullOrWhiteSpace(m.HinhAnh)))
             {
                 <div class="row row-cols-3 g-2 mt-2">
+                    @if (!string.IsNullOrWhiteSpace(Model.AnhChinh))
+                    {
+                        <div class="col"><button type="button" class="vehicle-gallery-thumb border-0 bg-transparent p-0 w-100" data-image-url="@imageUrl(Model.AnhChinh)" data-color-name="" aria-label="Xem ảnh đại diện @Model.TenXe"><img class="img-fluid rounded border" src="@imageUrl(Model.AnhChinh)" alt="Ảnh đại diện @Model.TenXe" /></button></div>
+                    }
                     @foreach (var color in Model.MauSac.Where(m => !string.IsNullOrWhiteSpace(m.HinhAnh)))
                     {
                         <div class="col"><button type="button" class="vehicle-gallery-thumb border-0 bg-transparent p-0 w-100" data-ma-bien-the="@color.MaBienThe" aria-label="Xem @Model.TenXe màu @color.TenMau"><img class="img-fluid rounded border" src="@imageUrl(color.HinhAnh)" alt="@Model.TenXe - @color.TenMau" /></button></div>
@@ -58,16 +62,36 @@
             }
 
             <h2 class="h5 mt-4">Chọn màu xe</h2>
+            @if (Model.ChiNhanh != null && Model.ChiNhanh.Any())
+            {
+                using (Html.BeginForm("ChiTietXe", "Bai1", FormMethod.Get, new { @class = "mt-3" }))
+                {
+                    @Html.Hidden("slug", Model.Slug)
+                    @Html.Hidden("maBienThe", Model.MaBienTheDaChon)
+                    <label class="form-label" for="detail-branch">Chi nhánh xem tồn kho và nhận xe</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        @Html.DropDownList("maChiNhanh", new SelectList(Model.ChiNhanh, "MaChiNhanh", "TenChiNhanh", Model.MaChiNhanhDaChon), new { id = "detail-branch", @class = "form-select", style = "max-width:360px" })
+                        <button type="submit" class="btn btn-outline-primary">Xem tồn kho</button>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="alert alert-warning mt-3" role="status">Hiện chưa có chi nhánh hoạt động để bán xe.</div>
+            }
+
             @if (Model.MauSac != null && Model.MauSac.Any())
             {
                 using (Html.BeginForm("Them", "Bai1", FormMethod.Post, new { @class = "mt-3" }))
                 {
                     @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@Url.RouteUrl("VehicleSlug", new { slug = Model.Slug, maBienThe = Model.MaBienTheDaChon, maChiNhanh = Model.MaChiNhanhDaChon })" />
+                    <input type="hidden" name="maChiNhanh" value="@Model.MaChiNhanhDaChon" />
                     <div class="d-flex flex-wrap gap-3" role="radiogroup" aria-label="Chọn màu xe">
                     @foreach (var color in Model.MauSac)
                     {
                         <label class="border rounded p-2 text-center" style="cursor:pointer;min-width:120px">
-                            <input type="radio" name="maBienThe" value="@color.MaBienThe" data-vehicle-color="true" data-image-url="@imageUrl(color.HinhAnh ?? Model.AnhChinh)" data-color-name="@color.TenMau" data-stock="@color.SoLuongCoTheBan" required="required" checked="@(color.MaBienThe == Model.MaBienTheDaChon)" />
+                            @Html.RadioButton("maBienThe", color.MaBienThe, color.MaBienThe == Model.MaBienTheDaChon, new { data_vehicle_color = "true", data_image_url = imageUrl(color.HinhAnh ?? Model.AnhChinh), data_color_name = color.TenMau, data_stock = color.SoLuongCoTheBan, required = "required" })
                             @if (!string.IsNullOrWhiteSpace(color.HinhAnh))
                             {
                                 <img src="@imageUrl(color.HinhAnh)" alt="@color.TenMau" width="96" height="72" class="d-block mb-1" style="object-fit:contain" />
@@ -82,14 +106,21 @@
                     </div>
                     <p class="vehicle-stock mt-3 mb-0" aria-live="polite">
                         <span class="vehicle-stock-dot"></span>
-                        Còn <strong id="vehicle-stock-count">@(selectedColor == null ? 0 : selectedColor.SoLuongCoTheBan)</strong> xe có thể bán
+                        Còn <strong id="vehicle-stock-count">@(selectedColor == null ? 0 : selectedColor.SoLuongCoTheBan)</strong> xe có thể bán tại chi nhánh đã chọn
                     </p>
                     <div class="d-flex flex-wrap align-items-end gap-3 mt-3">
                         <div>
                             <label class="form-label" for="quantity">Số lượng</label>
-                            <input class="form-control" id="quantity" name="soLuong" type="number" min="1" max="2147483647" value="1" required="required" />
+                            <input class="form-control" id="quantity" name="soLuong" type="number" min="1" max="@(selectedColor == null ? 0 : selectedColor.SoLuongCoTheBan)" value="1" required="required" />
                         </div>
-                        <button class="btn btn-primary btn-lg" type="submit">Thêm vào giỏ hàng</button>
+                        @if (Model.MaChiNhanhDaChon == null || selectedColor == null || selectedColor.SoLuongCoTheBan < 1)
+                        {
+                            <button class="btn btn-primary btn-lg" id="add-to-cart-button" type="submit" disabled="disabled">Thêm vào giỏ hàng</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-primary btn-lg" id="add-to-cart-button" type="submit">Thêm vào giỏ hàng</button>
+                        }
                     </div>
                 }
             }
@@ -125,11 +156,30 @@
         (function () {
             var radios = document.querySelectorAll('[data-vehicle-color]');
             var stock = document.getElementById('vehicle-stock-count');
+            var returnUrl = document.querySelector('input[name="returnUrl"]');
+            var quantity = document.getElementById('quantity');
+            var addButton = document.getElementById('add-to-cart-button');
+            var selectedBranch = document.querySelector('input[name="maChiNhanh"]');
+            function updateSelection(radio) {
+                if (!radio || !radio.checked) return;
+                var available = parseInt(radio.getAttribute('data-stock') || '0', 10);
+                if (stock) stock.textContent = available;
+                if (quantity) {
+                    quantity.max = available;
+                    if (available > 0 && parseInt(quantity.value || '1', 10) > available) quantity.value = available;
+                }
+                if (addButton) addButton.disabled = available < 1 || !selectedBranch || !selectedBranch.value;
+                if (returnUrl) {
+                    var target = new URL(returnUrl.value, window.location.origin);
+                    target.searchParams.set('maBienThe', radio.value);
+                    if (selectedBranch && selectedBranch.value) target.searchParams.set('maChiNhanh', selectedBranch.value);
+                    returnUrl.value = target.pathname + target.search + target.hash;
+                }
+            }
             radios.forEach(function (radio) {
-                radio.addEventListener('change', function () {
-                    if (radio.checked && stock) stock.textContent = radio.getAttribute('data-stock') || '0';
-                });
+                radio.addEventListener('change', function () { updateSelection(radio); });
             });
+            radios.forEach(function (radio) { if (radio.checked) updateSelection(radio); });
         }());
     </script>
 

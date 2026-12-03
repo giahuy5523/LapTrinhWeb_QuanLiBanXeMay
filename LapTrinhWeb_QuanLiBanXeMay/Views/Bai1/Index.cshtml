@@ -26,7 +26,7 @@ var discount = p.GiaNiemYet > 0 ? (int)Math.Round((p.GiaNiemYet - p.GiaBan) * 10
         <span class="product-brand">@p.ThuongHieu.ToUpperInvariant()</span>
         <h3><a href="@detailUrl">@p.TenXe.ToUpperInvariant()</a></h3>
         <div class="product-price"><strong>@p.GiaBan.ToString("N0",culture)₫</strong><div class="compare-row">@if(p.GiaBan<p.GiaNiemYet){<del>@p.GiaNiemYet.ToString("N0",culture)₫</del>}@if(discount>0){<span class="discount-label">-@discount%</span>}</div></div>
-        <div class="color-thumbnails" aria-label="Xem xe theo màu">@foreach(var color in p.Colors.Take(3)){<a href="@Url.RouteUrl("VehicleSlug", new { slug = p.Slug, maBienThe = color.MaBienThe })" title="@color.TenMau"><img src="@imageUrl(color.Image)" width="30" height="30" alt="@color.TenMau" loading="lazy" /></a>}</div>
+        <div class="color-thumbnails" aria-label="Xem xe theo màu">@foreach(var color in p.Colors.Take(3)){<a href="@Url.Action("ChiTietXe", "Bai1", new { slug = p.Slug, maBienThe = color.MaBienThe })" title="@color.TenMau"><img src="@imageUrl(color.Image)" width="30" height="30" alt="@color.TenMau" loading="lazy" /></a>}</div>
         @if (p.GiaBan < p.GiaNiemYet && p.KetThucKhuyenMai.HasValue)
         {
             <div class="product-promotion">

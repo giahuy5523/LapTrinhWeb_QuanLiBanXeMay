@@ -13,8 +13,6 @@
             if (choice.checked) updateVehicleImage(choice.getAttribute('data-image-url'), choice.getAttribute('data-color-name'));
         });
     });
-    var selectedColor = Array.prototype.find.call(colorChoices, function (choice) { return choice.checked; });
-    if (selectedColor) updateVehicleImage(selectedColor.getAttribute('data-image-url'), selectedColor.getAttribute('data-color-name'));
     document.querySelectorAll('.vehicle-gallery-thumb').forEach(function (thumbnail) {
         thumbnail.addEventListener('click', function () {
             var variantId = thumbnail.getAttribute('data-ma-bien-the');
@@ -22,7 +20,12 @@
             var matchingChoice = Array.prototype.find.call(colorChoices, function (choice) {
                 return choice.value === variantId;
             });
-            if (matchingChoice) { matchingChoice.checked = true; matchingChoice.dispatchEvent(new Event('change', { bubbles: true })); }
+            if (matchingChoice) {
+                matchingChoice.checked = true;
+                matchingChoice.dispatchEvent(new Event('change', { bubbles: true }));
+            } else {
+                updateVehicleImage(thumbnail.getAttribute('data-image-url'), '');
+            }
         });
     });
     if (button && menu) {

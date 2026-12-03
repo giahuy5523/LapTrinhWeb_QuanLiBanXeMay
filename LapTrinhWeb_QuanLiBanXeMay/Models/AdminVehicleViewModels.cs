@@ -68,6 +68,30 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
 
         public string ExistingImage { get; set; }
         public IEnumerable<SelectListItem> LoaiXeOptions { get; set; }
+        public IList<string> MauSacOptions { get; set; }
+        public IList<AdminVehicleBranchStockInput> Branches { get; set; }
+        public IList<AdminVehicleVariantInput> Variants { get; set; }
+    }
+
+    public class AdminVehicleVariantInput
+    {
+        public int? MaBienThe { get; set; }
+        public string ExistingImage { get; set; }
+        public HttpPostedFileBase ImageFile { get; set; }
+
+        [Required(ErrorMessage = "Vui lòng nhập tên màu xe.")]
+        [StringLength(60)]
+        public string TenMau { get; set; }
+
+        public IList<AdminVehicleBranchStockInput> Stocks { get; set; }
+    }
+
+    public class AdminVehicleBranchStockInput
+    {
+        public int MaChiNhanh { get; set; }
+        public string TenChiNhanh { get; set; }
+        [Range(0, 1000000, ErrorMessage = "Tồn kho phải từ 0 đến 1.000.000.")]
+        public int SoLuongTon { get; set; }
     }
 
     public class AdminVehicleDeleteViewModel
