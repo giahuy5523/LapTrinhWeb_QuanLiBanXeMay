@@ -833,7 +833,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 var sql = ex as SqlException ?? ex.GetBaseException() as SqlException;
                 if (sql == null) throw;
                 if (sql.Number >= 50000 && sql.Number < 51000) TempData["Error"] = sql.Message;
-                else if (sql.Number == 8144 || sql.Number == 201) TempData["Error"] = "Cơ sở dữ liệu chưa cập nhật thủ tục đặt hàng. Hãy chạy tools/CapNhatThuTucDatHang.sql bằng SSMS rồi thử lại.";
+                else if (sql.Number == 8144 || sql.Number == 201) TempData["Error"] = "Cơ sở dữ liệu chưa đồng bộ thủ tục đặt hàng với phiên bản ứng dụng. Vui lòng nhờ quản trị viên cập nhật từ bộ cơ sở dữ liệu chuẩn rồi thử lại.";
                 else if (sql.Number == 2601 || sql.Number == 2627) TempData["Error"] = "Dữ liệu đã tồn tại. Vui lòng tải lại và kiểm tra.";
                 else { System.Diagnostics.Trace.TraceError(ex.ToString()); TempData["Error"] = "Chưa lưu được dữ liệu. Vui lòng thử lại."; }
                 return false;

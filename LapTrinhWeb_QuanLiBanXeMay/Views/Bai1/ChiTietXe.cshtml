@@ -3,6 +3,8 @@
     Layout = "~/Views/Shared/_LayoutBai1.cshtml";
     ViewBag.Title = Model.TenXe;
     var selectedColor = Model.MauSac.FirstOrDefault(m => m.MaBienThe == Model.MaBienTheDaChon);
+    var selectedStockAvailable = Model.MaChiNhanh.HasValue && selectedColor != null &&
+        selectedColor.CoBanGhiTonKho && selectedColor.KhaDung.GetValueOrDefault() > 0;
     var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
     var isCustomer = string.Equals(Convert.ToString(ViewBag.GiaHuyRole), "KhachHang", StringComparison.Ordinal);
     var isAnonymous = ViewBag.GiaHuyRole == null;
@@ -115,7 +117,7 @@
                     @foreach (var color in Model.MauSac)
                     {
                         <label class="border rounded p-2 text-center vehicle-color-option" style="cursor:pointer;min-width:120px">
-                            <input type="radio" name="maBienThe" form="detail-add-cart" value="@color.MaBienThe" data-vehicle-color="true" data-image-url="@imageUrl(color.HinhAnh ?? Model.AnhChinh)" data-color-name="@color.TenMau" required="required" checked="@(color.MaBienThe == Model.MaBienTheDaChon)" />
+                            <input type="radio" name="maBienThe" form="detail-add-cart" value="@color.MaBienThe" data-vehicle-color="true" data-stock="@color.KhaDung.GetValueOrDefault()" data-image-url="@imageUrl(color.HinhAnh ?? Model.AnhChinh)" data-color-name="@color.TenMau" required="required" checked="@(color.MaBienThe == Model.MaBienTheDaChon)" />
                             @if (!string.IsNullOrWhiteSpace(color.HinhAnh))
                             {
                                 <img src="@imageUrl(color.HinhAnh)" alt="@color.TenMau" width="96" height="72" class="d-block mb-1" style="object-fit:contain" />
@@ -157,7 +159,7 @@
                                 <label class="form-label" for="quantity">Số lượng</label>
                                 <input class="form-control" id="quantity" name="soLuong" type="number" min="1" max="2147483647" value="1" required="required" />
                             </div>
-                            <button class="btn btn-primary btn-lg" type="submit" disabled="@(!Model.MaChiNhanh.HasValue)">@(Model.YeuCauXacNhanDoiChiNhanh ? "Xác nhận đổi chi nhánh và thêm xe" : "Thêm vào giỏ hàng")</button>
+                            <button class="btn btn-primary btn-lg" id="add-to-cart-button" type="submit" disabled="@(!selectedStockAvailable)">@(Model.YeuCauXacNhanDoiChiNhanh ? "Xác nhận đổi chi nhánh và thêm xe" : "Thêm vào giỏ hàng")</button>
                         </div>
                     }
                 }
@@ -206,26 +208,17 @@
     <script>
         (function () {
             var radios = document.querySelectorAll('[data-vehicle-color]');
-            var stock = document.getElementById('vehicle-stock-count');
-            var returnUrl = document.querySelector('input[name="returnUrl"]');
             var quantity = document.getElementById('quantity');
             var addButton = document.getElementById('add-to-cart-button');
             var selectedBranch = document.querySelector('input[name="maChiNhanh"]');
             function updateSelection(radio) {
                 if (!radio || !radio.checked) return;
                 var available = parseInt(radio.getAttribute('data-stock') || '0', 10);
-                if (stock) stock.textContent = available;
                 if (quantity) {
                     quantity.max = available;
                     if (available > 0 && parseInt(quantity.value || '1', 10) > available) quantity.value = available;
                 }
                 if (addButton) addButton.disabled = available < 1 || !selectedBranch || !selectedBranch.value;
-                if (returnUrl) {
-                    var target = new URL(returnUrl.value, window.location.origin);
-                    target.searchParams.set('maBienThe', radio.value);
-                    if (selectedBranch && selectedBranch.value) target.searchParams.set('maChiNhanh', selectedBranch.value);
-                    returnUrl.value = target.pathname + target.search + target.hash;
-                }
             }
             radios.forEach(function (radio) {
                 radio.addEventListener('change', function () { updateSelection(radio); });
