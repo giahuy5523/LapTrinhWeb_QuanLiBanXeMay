@@ -32,5 +32,8 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         [Required, StringLength(128), DataType(DataType.Password)]
         [Display(Name = "Mật khẩu")]
         public string MatKhau { get; set; }
+
+        [StringLength(2048)]
+        public string ReturnUrl { get; set; }
     }
 }

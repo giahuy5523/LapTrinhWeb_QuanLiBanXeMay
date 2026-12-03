@@ -15,6 +15,10 @@ class TestGiaHuy
 {
     static int passed;
     static void Check(bool ok, string name) { if (!ok) throw new Exception("FAIL: " + name); Console.WriteLine("PASS: " + name); passed++; }
+    static DateTime UtcToVietnam(DateTime value) {
+        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(value, DateTimeKind.Utc),
+            TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time"));
+    }
     class Session : HttpSessionStateBase {
         readonly Dictionary<string,object> values = new Dictionary<string,object>();
         public override object this[string key] { get { return values.ContainsKey(key) ? values[key] : null; } set { values[key]=value; } }
@@ -27,28 +31,94 @@ class TestGiaHuy
     static T Open<T>(int? id, Session session = null, string action = "DonHang") where T : Controller,new() {
         session=session??new Session(); session["MaNguoiDung"]=id;
         var controller=new T(); controller.ControllerContext=new ControllerContext(new Context(session),new RouteData(),controller);
-        var filter=new ActionExecutingContext(controller.ControllerContext,new ReflectedActionDescriptor(typeof(T).GetMethod(action),action,new ReflectedControllerDescriptor(typeof(T))),new Dictionary<string,object>());
+        var method=typeof(T).GetMethods(BindingFlags.Instance|BindingFlags.Public).Where(x=>x.Name==action).OrderByDescending(x=>x.GetParameters().Length).First();
+        var filter=new ActionExecutingContext(controller.ControllerContext,new ReflectedActionDescriptor(method,action,new ReflectedControllerDescriptor(typeof(T))),new Dictionary<string,object>());
         typeof(T).GetMethod("OnActionExecuting",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(controller,new object[]{filter});
         if (filter.Result != null) controller.ViewData["Denied"]=filter.Result;
         return controller;
     }
     static void Main(string[] args) {
-        if (args.Length != 1 || !System.Text.RegularExpressions.Regex.IsMatch(args[0], @"\AQuanLyXeDien_TeamQA_[A-Za-z0-9_]+\z"))
-            throw new InvalidOperationException("An explicit TeamQA database is required.");
+        if (args.Length != 2 || !System.Text.RegularExpressions.Regex.IsMatch(args[0], @"\AQuanLyXeDien_TeamQA_[A-Za-z0-9_]+\z") || args[1] != "LAPTOP-V8O0L1BT")
+            throw new InvalidOperationException("The verified TeamQA database and SQL Server are required.");
         using(var db=new QuanLyXeDienEntities()) {
-            var actualDatabase = db.Database.SqlQuery<string>("SELECT DB_NAME()").Single();
-            if (!String.Equals(actualDatabase, args[0], StringComparison.Ordinal))
+            var actualIdentity = db.Database.SqlQuery<string>("SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ServerName')) + N'|' + DB_NAME() + N'|' + CONVERT(nvarchar(128), (SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'QuanLyXeDienSchemaVersion'))").Single();
+            var expectedIdentity = args[1] + "|" + args[0] + "|QA04";
+            if (!String.Equals(actualIdentity, expectedIdentity, StringComparison.Ordinal))
             {
-                Console.Error.WriteLine("EF connected to " + actualDatabase + " instead of " + args[0]);
+                Console.Error.WriteLine("EF connected to a different server, catalog, or schema marker than the approved QA target.");
                 Environment.ExitCode = 1;
                 return;
             }
-            Console.WriteLine("PASS EF runtime database: " + actualDatabase);
+            Console.WriteLine("PASS standalone EF server/catalog/marker: " + actualIdentity);
             Check(typeof(System.Data.Entity.DbContext).Assembly.GetName().Version.ToString()=="5.0.0.0","Entity Framework 5.0.0 loaded");
-            Check(db.Xe.Count()==18 && db.DonHang.Count()==4,"Existing demo database readable via EDMX");
+            Check(db.Xe.Any() && db.DonHang.Any() && db.ChiNhanh.Any(x=>x.HoatDong) && db.v_TonKhoKhaDung.Any(),"QA catalog vehicle, order, active branch, and inventory fixtures readable via EDMX");
+            decimal revenueBeforeTests = db.v_DoanhThuNgay.AsNoTracking().ToList().Sum(x=>x.DoanhThuXe??0);
             int customer=(from n in db.NguoiDung join v in db.VaiTro on n.MaVaiTro equals v.MaVaiTro where v.TenVaiTro=="KhachHang" && n.HoatDong select n.MaNguoiDung).First();
             int admin=(from n in db.NguoiDung join v in db.VaiTro on n.MaVaiTro equals v.MaVaiTro where v.TenVaiTro=="QuanTriVien" && n.HoatDong select n.MaNguoiDung).First();
             var employee=(from n in db.NguoiDung join v in db.VaiTro on n.MaVaiTro equals v.MaVaiTro where v.TenVaiTro=="NhanVien" && n.HoatDong select n).First();
+            using (var promotionTx = new TransactionScope(TransactionScopeOption.Required,
+                new TransactionOptions { IsolationLevel = System.Transactions.IsolationLevel.Serializable }))
+            {
+                var activePromotion = db.KhuyenMai.First(x => x.HoatDong);
+                var activeStart = UtcToVietnam(activePromotion.BatDau);
+                var activeEnd = UtcToVietnam(activePromotion.KetThuc);
+                var overlapping = new AdminPromotionForm {
+                    MaXe=activePromotion.MaXe, TenKhuyenMai="QA overlap validation",
+                    KieuGiam="PhanTram", GiaTri="5", BatDau=activeStart.AddMinutes(1),
+                    KetThuc=activeEnd.AddMinutes(-1), HoatDong=true
+                };
+                using (var c=Open<KhuyenMaiController>(admin,null,"Create"))
+                {
+                    var result=c.Create(overlapping) as ViewResult;
+                    Check(result!=null && c.ModelState.ContainsKey("KetThuc") &&
+                        c.ModelState["KetThuc"].Errors.Any(e=>e.ErrorMessage.Contains("trùng khoảng thời gian")) &&
+                        result.Model is AdminPromotionForm && ((AdminPromotionForm)result.Model).TenKhuyenMai==overlapping.TenKhuyenMai,
+                        "Promotion create overlap returns field validation and preserves submitted values");
+                }
+                var invalidPeriod = new AdminPromotionForm {
+                    MaXe=activePromotion.MaXe, TenKhuyenMai="QA invalid period",
+                    KieuGiam="PhanTram", GiaTri="5", BatDau=activeEnd,
+                    KetThuc=activeStart, HoatDong=true
+                };
+                using (var c=Open<KhuyenMaiController>(admin,null,"Create"))
+                {
+                    var result=c.Create(invalidPeriod) as ViewResult;
+                    Check(result!=null && c.ModelState.ContainsKey("KetThuc") &&
+                        c.ModelState["KetThuc"].Errors.Any(e=>e.ErrorMessage.Contains("phải sau")),
+                        "Invalid promotion time order is rejected before persistence");
+                }
+                var adjacent = new AdminPromotionForm {
+                    MaXe=activePromotion.MaXe, TenKhuyenMai="QA adjacent validation",
+                    KieuGiam="PhanTram", GiaTri="5", BatDau=activeEnd,
+                    KetThuc=activeEnd.AddDays(1), HoatDong=true
+                };
+                int createdId;
+                using (var c=Open<KhuyenMaiController>(admin,null,"Create"))
+                {
+                    Check(c.Create(adjacent) is RedirectToRouteResult,"Valid adjacent promotion create succeeds");
+                    createdId=db.KhuyenMai.OrderByDescending(x=>x.MaKhuyenMai).Select(x=>x.MaKhuyenMai).First();
+                }
+                var edited = new AdminPromotionForm {
+                    MaXe=activePromotion.MaXe, TenKhuyenMai="QA valid edit",
+                    KieuGiam="PhanTram", GiaTri="6", BatDau=activeEnd.AddDays(1),
+                    KetThuc=activeEnd.AddDays(2), HoatDong=true
+                };
+                using (var c=Open<KhuyenMaiController>(admin,null,"Edit"))
+                    Check(c.Edit(createdId,edited) is RedirectToRouteResult,"Valid non-overlapping promotion edit succeeds");
+                edited.BatDau=activeStart.AddMinutes(1);
+                edited.KetThuc=activeEnd.AddMinutes(-1);
+                edited.TenKhuyenMai="QA overlap edit";
+                using (var c=Open<KhuyenMaiController>(admin,null,"Edit"))
+                {
+                    var result=c.Edit(createdId,edited) as ViewResult;
+                    Check(result!=null && c.ModelState.ContainsKey("KetThuc") &&
+                        c.ModelState["KetThuc"].Errors.Any(e=>e.ErrorMessage.Contains("trùng khoảng thời gian")) &&
+                        ((AdminPromotionForm)result.Model).TenKhuyenMai==edited.TenKhuyenMai,
+                        "Promotion edit overlap returns validation and preserves submitted values");
+                }
+                // Intentionally not Complete(): the QA promotion create/edit is rolled back.
+            }
+            int? otherEmployee=(from n in db.NguoiDung join v in db.VaiTro on n.MaVaiTro equals v.MaVaiTro where v.TenVaiTro=="NhanVien" && n.HoatDong && n.MaChiNhanh.HasValue && n.MaChiNhanh!=employee.MaChiNhanh select (int?)n.MaNguoiDung).FirstOrDefault();
             using(var c=Open<Bai1Controller>(null)) {
                 var login = c.ViewData["Denied"] as RedirectToRouteResult;
                 Check(login != null && login.RouteName == "AuthAccount" && (string)login.RouteValues["action"] == "Login","Anonymous cart redirected to account login");
@@ -60,7 +130,8 @@ class TestGiaHuy
                 var revenue=(RevenuePage)((ViewResult)c.DoanhThu(new DateTime(2000,1,1),new DateTime(2001,1,1),null)).Model;
                 Check(revenue.Rows.Count==0,"Empty revenue range");
                 var rows=db.v_DoanhThuNgay.AsNoTracking().ToList();
-                Check(rows.Sum(x=>x.DoanhThuXe??0)==81720000m,"Demo revenue excludes canceled and incomplete orders");
+                decimal completedRevenue = db.Database.SqlQuery<decimal?>("SELECT SUM(d.TienHang) FROM dbo.DonHang d WHERE d.TrangThai='HoanTat' AND EXISTS(SELECT 1 FROM dbo.ThanhToan t WHERE t.MaDonHang=d.MaDonHang AND t.TrangThai='ThanhCong')").Single() ?? 0m;
+                Check(rows.Sum(x=>x.DoanhThuXe??0)==completedRevenue,"Revenue view matches completed and successfully paid QA orders");
             }
             using(var c=Open<Bai1Controller>(employee.MaNguoiDung)) {
                 var p=(RevenuePage)((ViewResult)c.DoanhThu(null,null,employee.MaChiNhanh==1?2:1,true)).Model;
@@ -79,7 +150,7 @@ class TestGiaHuy
                 c.GioHang(choice.MaXe,choice.MaBienThe);
                 Check((int?)c.ViewBag.SelectedBienThe==choice.MaBienThe,"Homepage color selection is preserved in cart");
                 var home=(List<HomeProduct>)((ViewResult)c.Index()).Model;
-                Check(home.Count==4 && home.All(x=>x.Colors.Any() && db.v_GiaXeHienTai.Any(p=>p.MaXe==x.MaXe && p.GiaBan==x.GiaBan)),"Homepage cards use database prices and actual variants");
+                Check(home.Count>0 && home.Count<=4 && home.All(x=>x.Colors.Any() && db.v_GiaXeHienTai.Any(p=>p.MaXe==x.MaXe && p.GiaBan==x.GiaBan)),"Homepage cards use database prices and actual variants");
                 foreach(int qty in new[]{0,int.MaxValue}) {
                     bool rejected=false;
                     try { c.GetType().GetMethod("CheckStock",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(c,new object[]{page.MaChiNhanh.Value,choice.MaBienThe,qty}); }
@@ -91,9 +162,6 @@ class TestGiaHuy
             using(var tx=new TransactionScope(TransactionScopeOption.Required,new TransactionOptions{IsolationLevel=System.Transactions.IsolationLevel.Serializable})) {
                 // Every mutation remains inside this transaction; dispose without Complete rolls it back.
                 int branch = employee.MaChiNhanh.Value;
-                int otherEmployee = (from n in db.NguoiDung join v in db.VaiTro on n.MaVaiTro equals v.MaVaiTro
-                                     where v.TenVaiTro == "NhanVien" && n.HoatDong && n.MaChiNhanh.HasValue && n.MaChiNhanh != branch
-                                     select n.MaNguoiDung).First();
                 db.Database.ExecuteSqlCommand("DELETE c FROM dbo.ChiTietGioHang c JOIN dbo.GioHang g ON g.MaGioHang=c.MaGioHang WHERE g.MaNguoiDung=@id",new SqlParameter("@id",customer));
                 var session=new Session();
                 using(var c=Open<Bai1Controller>(customer,session)) c.ChiNhanh(branch);
@@ -157,8 +225,12 @@ class TestGiaHuy
                     var result = c.ThanhToan(order) as HttpStatusCodeResult;
                     Check(result != null && result.StatusCode == 403, "Customer cannot pay their own order");
                 }
-                using (var c = Open<Bai1Controller>(otherEmployee, null, "ThanhToan"))
-                    Check(c.ThanhToan(order) is HttpNotFoundResult, "Employee cannot pay an order from another branch");
+                if (otherEmployee.HasValue)
+                {
+                    using (var c = Open<Bai1Controller>(otherEmployee.Value, null, "ThanhToan"))
+                        Check(c.ThanhToan(order) is HttpNotFoundResult, "Employee cannot pay an order from another branch");
+                }
+                else Console.WriteLine("NOT RUN: no QA employee fixture exists at another branch for cross-branch payment denial.");
                 Check(db.ThanhToan.Where(x => x.MaDonHang == order).Select(x => x.TrangThai).Single() == "ChuaThanhToan",
                     "Rejected payment requests leave the order unpaid");
                 using (var c = Open<Bai1Controller>(employee.MaNguoiDung, null, "ThanhToan"))
@@ -194,11 +266,12 @@ class TestGiaHuy
                 }
                 int detail=db.ChiTietDonHang.Where(x=>x.MaDonHang==order).Select(x=>x.MaChiTietDon).Single();
                 using(var c=Open<Bai1Controller>(admin)) c.BanGiao(order,detail,1,"TEST"+Guid.NewGuid().ToString("N"),null);
+                using(var c=Open<Bai1Controller>(admin)) { c.XacNhanBanGiao(order); Check(!c.TempData.ContainsKey("Error"),"Prepared delivery is confirmed"); }
                 using(var c=Open<Bai1Controller>(admin)) { c.TrangThai(order,"HoanTat",null); Check(!c.TempData.ContainsKey("Error"),"Paid delivery order with frame completes"); }
                 using(var fresh=new QuanLyXeDienEntities()) {
                     var o=fresh.DonHang.Single(x=>x.MaDonHang==order);
                     Check(o.TrangThai=="HoanTat" && o.PhiGiaoHang==fresh.ChiNhanh.Single(x=>x.MaChiNhanh==branch).PhiGiaoHang,"Delivery fee comes from branch");
-                    Check(fresh.v_DoanhThuNgay.AsNoTracking().ToList().Sum(x=>x.DoanhThuXe??0)==81720000m+o.TienHang,"Revenue increases only by completed vehicle revenue");
+                    Check(fresh.v_DoanhThuNgay.AsNoTracking().ToList().Sum(x=>x.DoanhThuXe??0)==revenueBeforeTests+o.TienHang,"Revenue increases only by this completed test order's vehicle amount");
                     var stock=fresh.TonKho.Single(x=>x.MaChiNhanh==branch && x.MaBienThe==variant);
                     Check(stock.SoLuongTon==initialStock-1 && stock.SoLuongGiu==initialHeld,"Completion decrements stock and releases reservation exactly once");
                 }
@@ -218,6 +291,18 @@ class TestGiaHuy
             Check(db.DonHang.Count()==beforeOrders && db.ChiTietGioHang.Count()==beforeLines,"All test rows rolled back");
         }
         Check(OrderRules.Next(new DonHang{TrangThai="HoanTat"},true).Length==0,"Completed order is terminal");
+        var ruleLine = new ChiTietDonHang { MaChiTietDon = 1, SoLuong = 1 };
+        var rulePayment = new ThanhToan { TrangThai = "ThanhCong" };
+        var ruleVehicle = new HandoverVehicle { MaChiTietDon = 1, TrangThai = "ChuanBi" };
+        Check(!OrderRules.CanComplete(rulePayment, new[] { ruleLine }, new[] { ruleVehicle }),
+            "Prepared vehicle alone cannot complete an order");
+        ruleVehicle.TrangThai = "DaBanGiao";
+        Check(OrderRules.CanComplete(rulePayment, new[] { ruleLine }, new[] { ruleVehicle }),
+            "Paid order can complete after all vehicles are handed over");
+        var pickupOrder = new DonHang { TrangThai = "DaXacNhan", HinhThucNhan = "TaiCuaHang" };
+        Check(!OrderRules.Next(pickupOrder, true, false).Contains("HoanTat") &&
+            OrderRules.Next(pickupOrder, true, true).Contains("HoanTat"),
+            "Completion state is hidden until payment and handover requirements pass");
         Console.WriteLine("TOTAL: "+passed+" PASS. Transaction rolled back (SQL identity counters may advance).");
     }
 }

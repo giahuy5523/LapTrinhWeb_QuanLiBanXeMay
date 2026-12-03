@@ -255,3 +255,14 @@
         transform: none
     }
 }
+
+/* The transaction container can be 1320px wide. Keep the fixed 44px button
+   and its 18px inset outside it, with room for the viewport scrollbar. */
+@media (max-width: 1470px) {
+    .transaction-content ~ .floating-contact {
+        position: static;
+        flex-direction: row;
+        justify-content: center;
+        padding: 12px 15px;
+    }
+}

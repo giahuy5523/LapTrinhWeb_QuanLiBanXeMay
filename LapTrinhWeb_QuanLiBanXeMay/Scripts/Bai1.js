@@ -2,27 +2,65 @@
     'use strict';
     var button = document.querySelector('.menu-toggle'), menu = document.getElementById('main-menu');
     var mainVehicleImage = document.getElementById('vehicle-main-image');
+    var branchFormVariant = document.getElementById('detail-branch-variant');
+    var detailBranch = document.getElementById('detail-branch');
+    var detailLoginLink = document.getElementById('detail-login-link');
     var colorChoices = document.querySelectorAll('input[data-vehicle-color]');
-    function updateVehicleImage(imageUrl, colorName) {
-        if (!mainVehicleImage || !imageUrl) return;
-        mainVehicleImage.src = imageUrl;
-        mainVehicleImage.alt = mainVehicleImage.getAttribute('data-vehicle-name') + (colorName ? ' - ' + colorName : '');
+    var thumbnails = document.querySelectorAll('.vehicle-gallery-thumb');
+    function updateLoginReturnUrl(variantId) {
+        if (!detailLoginLink || !detailLoginLink.getAttribute('data-detail-return-url')) return;
+        try {
+            var returnTarget = new URL(detailLoginLink.getAttribute('data-detail-return-url'), window.location.href);
+            var loginTarget = new URL(detailLoginLink.href, window.location.href);
+            if (returnTarget.origin !== window.location.origin || loginTarget.origin !== window.location.origin) return;
+
+            if (variantId) returnTarget.searchParams.set('maBienThe', variantId);
+            else returnTarget.searchParams.delete('maBienThe');
+            var branchId = detailBranch ? detailBranch.value : '';
+            if (branchId) returnTarget.searchParams.set('maChiNhanh', branchId);
+            else returnTarget.searchParams.delete('maChiNhanh');
+
+            loginTarget.searchParams.set('returnUrl', returnTarget.pathname + returnTarget.search + returnTarget.hash);
+            detailLoginLink.href = loginTarget.pathname + loginTarget.search + loginTarget.hash;
+        } catch (error) {
+            // Keep the server-rendered internal login URL if URL parsing is unavailable.
+        }
+    }
+    function updateVehicleImage(imageUrl, colorName, variantId) {
+        if (branchFormVariant && variantId) branchFormVariant.value = variantId;
+        thumbnails.forEach(function (thumbnail) {
+            thumbnail.setAttribute('aria-pressed', String(thumbnail.getAttribute('data-ma-bien-the') === variantId));
+        });
+        if (mainVehicleImage && imageUrl) {
+            mainVehicleImage.src = imageUrl;
+            mainVehicleImage.alt = mainVehicleImage.getAttribute('data-vehicle-name') + (colorName ? ' - ' + colorName : '');
+        }
+        updateLoginReturnUrl(variantId);
     }
     colorChoices.forEach(function (choice) {
         choice.addEventListener('change', function () {
-            if (choice.checked) updateVehicleImage(choice.getAttribute('data-image-url'), choice.getAttribute('data-color-name'));
+            if (choice.checked) updateVehicleImage(choice.getAttribute('data-image-url'), choice.getAttribute('data-color-name'), choice.value);
         });
     });
     var selectedColor = Array.prototype.find.call(colorChoices, function (choice) { return choice.checked; });
-    if (selectedColor) updateVehicleImage(selectedColor.getAttribute('data-image-url'), selectedColor.getAttribute('data-color-name'));
-    document.querySelectorAll('.vehicle-gallery-thumb').forEach(function (thumbnail) {
+    if (selectedColor) updateVehicleImage(selectedColor.getAttribute('data-image-url'), selectedColor.getAttribute('data-color-name'), selectedColor.value);
+    if (detailBranch) detailBranch.addEventListener('change', function () {
+        var currentColor = Array.prototype.find.call(colorChoices, function (choice) { return choice.checked; });
+        updateLoginReturnUrl(currentColor ? currentColor.value : (branchFormVariant ? branchFormVariant.value : null));
+    });
+    thumbnails.forEach(function (thumbnail) {
         thumbnail.addEventListener('click', function () {
             var variantId = thumbnail.getAttribute('data-ma-bien-the');
 
             var matchingChoice = Array.prototype.find.call(colorChoices, function (choice) {
                 return choice.value === variantId;
             });
-            if (matchingChoice) { matchingChoice.checked = true; matchingChoice.dispatchEvent(new Event('change', { bubbles: true })); }
+            if (matchingChoice) {
+                matchingChoice.checked = true;
+                matchingChoice.dispatchEvent(new Event('change', { bubbles: true }));
+            } else {
+                updateVehicleImage(thumbnail.getAttribute('data-image-url'), '');
+            }
         });
     });
     if (button && menu) {

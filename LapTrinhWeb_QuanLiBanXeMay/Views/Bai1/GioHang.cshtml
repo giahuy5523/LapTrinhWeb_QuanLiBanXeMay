@@ -1,11 +1,18 @@
-﻿@model LapTrinhWeb_QuanLiBanXeMay.Models.CartPage
-@{ Layout="~/Views/Shared/_LayoutBai1.cshtml"; ViewBag.Title="Giỏ hàng"; }
+@model LapTrinhWeb_QuanLiBanXeMay.Models.CartPage
+@{
+    Layout = "~/Views/Shared/_LayoutBai1.cshtml";
+    ViewBag.Title = "Giỏ hàng";
+    var branchName = Model.ChiNhanh.Where(branch => branch.MaChiNhanh == Model.MaChiNhanh)
+        .Select(branch => branch.TenChiNhanh).FirstOrDefault();
+}
+<div class="purchase-page cart-page">
 <h1>Giỏ hàng</h1>
 <section class="panel"><h2>Chi nhánh nhận và giao xe</h2>
 @using (Html.BeginForm("ChiNhanh","Bai1",FormMethod.Post)) {
 @Html.AntiForgeryToken()
 <div class="actions"><div><label for="branch">Chi nhánh</label>@Html.DropDownList("maChiNhanh", new SelectList(Model.ChiNhanh, "MaChiNhanh", "TenChiNhanh", Model.MaChiNhanh), new { id = "branch", @class = "form-select" })</div><button class="btn btn-outline-primary">Chọn chi nhánh</button></div>
-}<small>Giỏ hàng dùng một chi nhánh. Xóa hết xe trước khi đổi chi nhánh; giỏ chưa giữ tồn kho.</small></section>
+<label class="form-check mt-2"><input class="form-check-input" type="checkbox" name="xacNhanDoiChiNhanh" value="true" /><span class="form-check-label">Tôi xác nhận đổi chi nhánh; ứng dụng sẽ kiểm tra tồn của toàn bộ xe trong giỏ trước khi lưu.</span></label>
+}<small>Giỏ hàng chỉ dùng một chi nhánh và chưa giữ tồn. Nếu một màu không đủ tồn ở chi nhánh mới, giỏ hàng được giữ nguyên.</small></section>
 <section class="panel purchase-tools"><h2>Chọn xe và màu</h2>
 @if (!Model.Choices.Any()) {<p>Chưa có xe tại chi nhánh này.</p>} else {
 using (Html.BeginForm("Them","Bai1",FormMethod.Post)) {
@@ -13,12 +20,36 @@ using (Html.BeginForm("Them","Bai1",FormMethod.Post)) {
 <div class="actions"><div><label for="variant">Xe / màu</label><select id="variant" name="maBienThe" class="form-select">@foreach(var x in Model.Choices) {<option value="@x.MaBienThe" selected="@((int?)ViewBag.SelectedBienThe == x.MaBienThe)">@x.TenXe — @x.TenMau · @x.GiaBan.ToString("N0") đ · còn @x.KhaDung</option>}</select></div><div><label for="quantity">Số lượng</label><input id="quantity" class="form-control" type="number" name="soLuong" min="1" max="2147483647" value="1" required /></div><button class="btn btn-primary">Thêm vào giỏ</button></div>
 }}</section>
 <section class="panel"><h2>Xe đã chọn</h2>
-@if (!Model.Lines.Any()) {<div class="empty-cart"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 20h12l10 45h43l10-34H28M38 75a5 5 0 1 0 0 10 5 5 0 0 0 0-10M72 75a5 5 0 1 0 0 10 5 5 0 0 0 0-10" /></svg><h3>Giỏ hàng của bạn đang trống</h3><p>Chọn xe và màu ở trên để bắt đầu mua sắm.</p><a class="btn btn-primary" href="@Url.Action("Index")#san-pham">Mua sắm ngay</a></div>} else {
+@if (!Model.Lines.Any()) {<div class="empty-cart">
+    <img src="@Url.Content("~/Content/Img/gio_hang.png")" alt="" width="180" />
+    <h3>Giỏ hàng của bạn đang trống</h3>
+    <p>Chọn xe và màu để bắt đầu mua sắm.</p>
+    <a class="btn btn-outline-primary" href="@Url.Action("Index")#san-pham">Tiếp tục mua sắm</a>
+</div>} else {
 <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Xe / màu</th><th class="money">Đơn giá</th><th>Số lượng</th><th class="money">Thành tiền</th><th>Thao tác</th></tr></thead><tbody>
-@foreach(var x in Model.Lines) {<tr><td>@x.TenXe<br /><small>@x.TenMau · khả dụng @x.KhaDung</small>@if(x.SoLuong>x.KhaDung){<p class="text-danger">Không đủ tồn kho hoặc xe đã ngừng bán.</p>}</td><td class="money">@x.GiaBan.ToString("N0") đ</td><td>
+@foreach (var x in Model.Lines)
+{
+    var imagePath = x.HinhAnh ?? "~/Content/Reference/logo.png";
+    var imageUrl = Url.Content(imagePath.StartsWith("~/") ? imagePath : "~/" + imagePath.TrimStart('/'));
+    <tr><td>
+        <div class="cart-vehicle">
+            <img src="@imageUrl" alt="@x.TenXe - @x.TenMau" width="64" height="64"
+                 class="rounded border flex-shrink-0" style="object-fit:contain" loading="lazy" />
+            <div>
+                <strong>@x.TenXe</strong>
+                <small class="d-block">@x.TenMau · khả dụng @x.KhaDung</small>
+                <small class="d-block">@(branchName ?? "Chi nhánh không còn hoạt động")</small>
+            </div>
+        </div>
+        @if (x.SoLuong > x.KhaDung)
+        {
+            <p class="text-danger">Không đủ tồn kho hoặc xe đã ngừng bán.</p>
+        }
+    </td><td class="money">@x.GiaBan.ToString("N0") đ</td><td>
 @using(Html.BeginForm("Sua","Bai1",FormMethod.Post)){@Html.AntiForgeryToken()<input type="hidden" name="maBienThe" value="@x.MaBienThe" /><div class="actions"><input aria-label="Số lượng @x.TenXe @x.TenMau" class="form-control" style="width:90px" name="soLuong" type="number" min="1" max="2147483647" value="@x.SoLuong" required /><button class="btn btn-outline-primary btn-sm">Cập nhật</button></div>}
 </td><td class="money">@x.ThanhTien.ToString("N0") đ</td><td>@using(Html.BeginForm("Xoa","Bai1",FormMethod.Post)){@Html.AntiForgeryToken()<input type="hidden" name="maBienThe" value="@x.MaBienThe" /><button class="btn btn-outline-danger btn-sm">Xóa</button>}</td></tr>}
-</tbody></table></div><p class="money fs-5">Tiền xe: <strong>@Model.Tong.ToString("N0") đ</strong></p>
+</tbody></table></div>
+<div class="purchase-totals"><dl><div class="purchase-grand-total"><dt>Tiền xe</dt><dd>@Model.Tong.ToString("N0") đ</dd></div></dl></div>
 <div class="d-flex justify-content-between flex-wrap gap-2">
     @using (Html.BeginForm("XoaTatCa", "Bai1", FormMethod.Post, new { onsubmit = "return confirm('Xóa tất cả xe trong giỏ hàng?');" }))
     {
@@ -28,6 +59,4 @@ using (Html.BeginForm("Them","Bai1",FormMethod.Post)) {
     <a class="btn btn-primary" href="@Url.Action("DatHang")">Tiếp tục đặt hàng</a>
 </div>
 }</section>
-
-
-
+</div>

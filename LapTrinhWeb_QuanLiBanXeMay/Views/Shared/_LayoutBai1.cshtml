@@ -56,7 +56,7 @@
                         }
                         else
                         {
-                            <a href="@Url.RouteUrl("AuthAccount", new { action = "Login" })">Đăng nhập</a>
+                            <a href="@Url.RouteUrl("AuthAccount", new { action = "Login", returnUrl = Request.RawUrl })">Đăng nhập</a>
                         }
                     </div>
                 </div>
