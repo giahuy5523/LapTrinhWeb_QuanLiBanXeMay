@@ -23,6 +23,6 @@
             </div>
             <button class="auth-submit" type="submit">Đăng nhập</button>
         }
-        <p class="auth-switch">Bạn chưa có tài khoản? <a href="@Url.RouteUrl("AuthAccount", new { action = "Register", returnUrl = ViewBag.ReturnUrl as string })">Đăng ký ngay</a></p>
+        <p class="auth-switch">Bạn chưa có tài khoản? <a href="@Url.RouteUrl("AuthAccount", new { action = "Register", returnUrl = Model.ReturnUrl })">Đăng ký ngay</a></p>
     </div>
 </section>
