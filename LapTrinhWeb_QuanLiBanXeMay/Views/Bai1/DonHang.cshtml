@@ -1,8 +1,65 @@
 @model System.Collections.Generic.List<LapTrinhWeb_QuanLiBanXeMay.Models.DonHang>
 @using LapTrinhWeb_QuanLiBanXeMay.Models
-@{Layout="~/Views/Shared/_LayoutBai1.cshtml"; ViewBag.Title="Đơn hàng";}
-<h1>@(ViewBag.Staff ? "Quản lý đơn hàng" : "Đơn hàng của tôi")</h1><section class="panel">
-@using(Html.BeginForm("DonHang","Bai1",FormMethod.Get)){<div class="actions"><div><label for="order">Mã đơn</label><input id="order" class="form-control" name="maDonHang" type="number" min="1" value="@ViewBag.Order" /></div><div><label for="state">Trạng thái</label><select id="state" class="form-select" name="trangThai"><option value="">Tất cả</option>@foreach(var state in OrderRules.States){<option value="@state" selected="@(state==(string)ViewBag.State)">@OrderRules.Label(state)</option>}</select></div><button class="btn btn-primary">Lọc đơn hàng</button></div>}
-@if(!Model.Any()){<p class="mt-3">Không có đơn phù hợp.</p>}else{<div class="table-responsive mt-3"><table class="table"><thead><tr><th>Mã đơn</th><th>Ngày đặt (VN)</th><th>Người nhận</th><th>Chi nhánh</th><th>Trạng thái</th><th class="money">Tổng tiền</th></tr></thead><tbody>@foreach(var d in Model){<tr><td><a href="@Url.Action("ChiTiet",new{id=d.MaDonHang})">#@d.MaDonHang</a></td><td>@d.NgayDat.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td><td>@d.TenNguoiNhan</td><td>@d.MaChiNhanh</td><td>@OrderRules.Label(d.TrangThai)</td><td class="money">@((d.TongThanhToan??0).ToString("N0")) đ</td></tr>}</tbody></table></div>}
-<div class="actions">@if(ViewBag.Page>1){<a href="@Url.Action("DonHang",new{page=ViewBag.Page-1,trangThai=ViewBag.State,maDonHang=ViewBag.Order})">Trang trước</a>}<span>Trang @ViewBag.Page / @Math.Max(1,(int)ViewBag.Pages)</span>@if(ViewBag.Page<ViewBag.Pages){<a href="@Url.Action("DonHang",new{page=ViewBag.Page+1,trangThai=ViewBag.State,maDonHang=ViewBag.Order})">Trang sau</a>}</div></section>
+@{
+    var isStaff = (bool)ViewBag.Staff;
+    Layout = isStaff ? "~/Views/Shared/_LayoutAdmin.cshtml" : "~/Views/Shared/_LayoutBai1.cshtml";
+    ViewBag.Title = isStaff ? "Quản lý đơn hàng" : "Đơn hàng";
+}
+@if (isStaff)
+{
+    <style>
+        .panel {
+            background: #fff;
+            border: 1px solid #e1e7ef;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px
+        }
 
+            .panel h2 {
+                font-size: 19px;
+                font-weight: 600;
+                margin-bottom: 20px
+            }
+
+            .panel small {
+                color: #777;
+                font-size: 13px
+            }
+
+            .panel label {
+                display: block;
+                margin: 12px 0 6px;
+                font-size: 14px
+            }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: end
+        }
+
+        .money {
+            text-align: right;
+            white-space: nowrap
+        }
+    </style>
+}
+else
+{
+    <h1>Đơn hàng của tôi</h1>
+}
+<section class="panel">
+    @using (Html.BeginForm("DonHang", "Bai1", FormMethod.Get))
+    {<div class="actions"><div><label for="order">Mã đơn</label><input id="order" class="form-control" name="maDonHang" type="number" min="1" value="@ViewBag.Order" /></div><div><label for="state">Trạng thái</label><select id="state" class="form-select" name="trangThai"><option value="">Tất cả</option>@foreach (var state in OrderRules.States)
+        {<option value="@state" selected="@(state==(string)ViewBag.State)">@OrderRules.Label(state)</option>}</select></div><button class="btn btn-primary">Lọc đơn hàng</button></div>}
+    @if (!Model.Any())
+    {<p class="mt-3">Không có đơn phù hợp.</p>}
+    else
+    {<div class="table-responsive mt-3"><table class="table"><thead><tr><th>Mã đơn</th><th>Ngày đặt (VN)</th><th>Người nhận</th><th>Chi nhánh</th><th>Trạng thái</th><th class="money">Tổng tiền</th></tr></thead><tbody>@foreach (var d in Model)
+        {<tr><td><a href="@Url.Action("ChiTiet",new{id=d.MaDonHang})">#@d.MaDonHang</a></td><td>@d.NgayDat.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td><td>@d.TenNguoiNhan</td><td>@d.MaChiNhanh</td><td>@OrderRules.Label(d.TrangThai)</td><td class="money">@((d.TongThanhToan??0).ToString("N0")) đ</td></tr>}</tbody></table></div>}
+    <div class="actions">@if (ViewBag.Page > 1)
+    {<a href="@Url.Action("DonHang",new{page=ViewBag.Page-1,trangThai=ViewBag.State,maDonHang=ViewBag.Order})">Trang trước</a>}<span>Trang @ViewBag.Page / @Math.Max(1, (int)ViewBag.Pages)</span>@if (ViewBag.Page < ViewBag.Pages)
+    {<a href="@Url.Action("DonHang",new{page=ViewBag.Page+1,trangThai=ViewBag.State,maDonHang=ViewBag.Order})">Trang sau</a>}</div>
+</section>
