@@ -1,12 +1,13 @@
 ﻿param(
     [Parameter(Mandatory=$true)][string]$Database,
+    [string]$Server = 'LAPTOP-V8O0L1BT',
     [ValidateRange(44300,44399)][int]$Port=44379
 )
 
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'GiaHuyTestDatabase.ps1')
 $project = (Resolve-Path (Join-Path $PSScriptRoot '../LapTrinhWeb_QuanLiBanXeMay')).Path
-$connection = New-GiaHuyTestConnection $project $Database
+$connection = New-GiaHuyTestConnection $project $Database $Server
 $key = [guid]::NewGuid().ToString('N')
 # A copied web root inside the project is discovered by ASP.NET Razor precompilation.
 $work = Join-Path ([System.IO.Path]::GetTempPath()) "GiaHuy-HttpSmoke-$key"
@@ -30,7 +31,7 @@ protected void Page_Load(object sender, EventArgs e) {
     if (!Request.IsLocal || Request.QueryString["key"] != "$key") { Response.StatusCode = 404; return; }
     using (var db = new QuanLyXeDienEntities()) {
         Response.ContentType = "text/plain";
-        Response.Write(db.Database.SqlQuery<string>("SELECT DB_NAME()").Single());
+        Response.Write(db.Database.SqlQuery<string>(@"SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ServerName')) + N'|' + DB_NAME() + N'|' + CONVERT(nvarchar(128), (SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'QuanLyXeDienSchemaVersion'))").Single());
     }
 }
 </script>
@@ -38,9 +39,10 @@ protected void Page_Load(object sender, EventArgs e) {
 Set-Content -LiteralPath (Join-Path $site '__qaCatalog.aspx') -Value $probe -Encoding Ascii
 
 function Assert-TestDatabase {
-    $catalog = & curl.exe -kfSs --max-time 15 "$base/__qaCatalog.aspx?key=$key"
-    if ($LASTEXITCODE -ne 0 -or $catalog -cne $Database) {
-        throw "EF runtime database verification failed. Expected '$Database', received '$catalog'."
+    $identity = & curl.exe -kfSs --max-time 15 "$base/__qaCatalog.aspx?key=$key"
+    $expectedIdentity = "$Server|$Database|QA04"
+    if ($LASTEXITCODE -ne 0 -or $identity -cne $expectedIdentity) {
+        throw "EF runtime identity verification failed. Expected server/catalog/marker '$expectedIdentity', received '$identity'."
     }
 }
 
@@ -56,8 +58,9 @@ $hostConfig.Save($hostPath)
 $proc = Start-Process "$iis/iisexpress.exe" -ArgumentList @("/config:`"$hostPath`"", ('/site:' + $node.GetAttribute('name')), '/systray:false') -WindowStyle Hidden -PassThru -RedirectStandardOutput "$work/iis.out" -RedirectStandardError "$work/iis.err"
 try {
     $ready = & curl.exe -kfSs --retry 5 --retry-connrefused --max-time 40 "$base/__qaCatalog.aspx?key=$key"
-    if ($LASTEXITCODE -ne 0 -or $ready -cne $Database -or $proc.HasExited) { throw "IIS/EF preflight failed. Expected '$Database', received '$ready'." }
-    Write-Output "PASS EF runtime database: $ready"
+    $expectedIdentity = "$Server|$Database|QA04"
+    if ($LASTEXITCODE -ne 0 -or $ready -cne $expectedIdentity -or $proc.HasExited) { throw "IIS/EF preflight failed. Expected '$expectedIdentity', received '$ready'." }
+    Write-Output "PASS EF runtime server/catalog/marker: $ready"
 $script:jar=Join-Path $work ('cookies-'+[guid]::NewGuid())
 $body=Join-Path $work 'last.html'
 function Http($url,$status,[hashtable]$form=$null,[string]$image){
@@ -84,10 +87,10 @@ function Post($url,$status,$html,$form,[string]$image){
  Http $url $status $form $image
 }
 function Sql($stmt){
- $c=New-Object System.Data.SqlClient.SqlConnection "Server=.;Database=$Database;Integrated Security=True"
+ $c=New-Object System.Data.SqlClient.SqlConnection "Server=$Server;Database=$Database;Integrated Security=True;Encrypt=True;TrustServerCertificate=True"
  $c.Open()
  try {if($c.Database -cne $Database){throw 'Wrong SQL target'}
- $q=$c.CreateCommand(); $q.CommandText="SELECT DB_NAME()"; if($q.ExecuteScalar() -cne $Database){throw "Wrong SQL runtime catalog"}; $q.CommandText=$stmt
+ $q=$c.CreateCommand(); $q.CommandText="SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ServerName')) + N'|' + DB_NAME() + N'|' + CONVERT(nvarchar(128), (SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'QuanLyXeDienSchemaVersion'))"; if($q.ExecuteScalar() -cne "$Server|$Database|QA04"){throw "Wrong SQL runtime server, catalog, or schema marker"}; $q.CommandText=$stmt
  $q.ExecuteScalar()
  }finally{$c.Dispose()}
 }
@@ -116,7 +119,7 @@ $null=Http $homeDetail 200
 $homeColor=[System.Net.WebUtility]::HtmlDecode((Match $homePage 'class="color-thumbnails"[^>]*>\s*<a href="([^"]+)"'))
 $homeVariant=Match $homeColor '[?&]maBienThe=(\d+)'
 $colorDetail=Http $homeColor 200
-$colorInput=Match $colorDetail ('(<input\b[^>]*name="maBienThe"[^>]*value="'+$homeVariant+'"[^>]*>)')
+$colorInput=Match $colorDetail ('(<input\b[^>]*type="radio"[^>]*name="maBienThe"[^>]*value="'+$homeVariant+'"[^>]*>)')
 if($colorInput -notmatch 'checked="checked"'){throw 'Detail did not preselect homepage color'}
 $expectedColorImage=(Sql "SELECT TOP (1) DuongDan FROM dbo.AnhXe WHERE MaBienThe=$homeVariant ORDER BY AnhChinh DESC,ThuTu,MaAnh") -replace '^~',''
 if(!$expectedColorImage -or (Match $colorInput 'data-image-url="([^"]+)"') -cne $expectedColorImage){throw 'Wrong variant image'}
@@ -126,7 +129,7 @@ if($offer.Count -ne 4){throw 'Missing QA promotional price'}
 $culture=[Globalization.CultureInfo]::GetCultureInfo('vi-VN')
 $expiry=[datetime]::ParseExact($offer[3],'yyyy-MM-dd HH:mm',[Globalization.CultureInfo]::InvariantCulture).ToString('HH:mm dd/MM/yyyy',$culture)
 foreach($page in $homePage,$colorDetail) {
- $decoded=[Net.WebUtility]::HtmlDecode($page)
+ $decoded=[Net.WebUtility]::HtmlDecode($page).Replace(' · ', ' ')
  foreach($expected in ([decimal]$offer[0]).ToString('N0',$culture),([decimal]$offer[1]).ToString('N0',$culture),$offer[2],$expiry) {
   if(!$decoded.Contains($expected)){throw "Missing offer value: $expected"}
  }
@@ -135,7 +138,7 @@ $fallback=Sql "SELECT TOP (1) CONCAT(x.Slug,'|',b.MaBienThe,'|',a.DuongDan) FROM
 $fallbackSlug,$fallbackVariant,$fallbackImage=$fallback -split '\|'
 if(!$fallbackImage){throw 'Missing QA fallback fixture'}
 $fallbackDetail=Http "/Xe/${fallbackSlug}?maBienThe=$fallbackVariant" 200
-$fallbackInput=Match $fallbackDetail ('(<input\b[^>]*name="maBienThe"[^>]*value="'+$fallbackVariant+'"[^>]*>)')
+$fallbackInput=Match $fallbackDetail ('(<input\b[^>]*type="radio"[^>]*name="maBienThe"[^>]*value="'+$fallbackVariant+'"[^>]*>)')
 if($fallbackInput -notmatch 'checked="checked"' -or (Match $fallbackInput 'data-image-url="([^"]+)"') -cne ($fallbackImage -replace '^~','')){throw 'Wrong fallback variant image or selection'}
 $null=Http ($fallbackImage -replace '^~','') 200
 'PASS HTTP homepage detail links, color preselection, exact and fallback images, and SQL promotional values'
@@ -147,7 +150,7 @@ $detail=Http "/Xe/$slug" 200
 if($detail -notmatch ('name="maBienThe" value="'+$variant+'"')){throw 'Missing color option'}
 $image=(Sql "SELECT TOP(1) a.DuongDan FROM dbo.AnhXe a JOIN dbo.BienTheXe b ON b.MaXe=a.MaXe WHERE b.MaBienThe=$variant ORDER BY a.AnhChinh DESC,a.ThuTu") -replace '^~',''
 $null=Http $image 200
-$null=Post '/Bai1/Them' 302 $detail @{maBienThe=$variant;soLuong=1}
+$null=Post '/Bai1/Them' 302 $detail @{maBienThe=$variant;maChiNhanh=$branch;soLuong=1}
 $cart=Http '/Bai1/GioHang' 200
 $null=Post '/Bai1/Sua' 302 $cart @{maBienThe=$variant;soLuong=2}
 $checkout=Http '/Bai1/DatHang' 200
@@ -173,6 +176,9 @@ foreach($i in 1,2){
  $null=Post '/Bai1/BanGiao' 302 $order @{id=$id;maChiTietDon=$line;soThuTu=$i;soKhung="QA$tag-$i"}
 }
 $adminJar=Account 'QuanTriVien' 'NULL'
+$order=Http "/Bai1/ChiTiet/$id" 200
+$null=Post '/Bai1/XacNhanBanGiao' 302 $order @{id=$id}
+if((Sql "SELECT COUNT(*) FROM dbo.XeBanGiao WHERE MaChiTietDon=$line AND TrangThai='DaBanGiao'") -ne 2){throw 'Handover confirmation failed'}
 $order=Http "/Bai1/ChiTiet/$id" 200
 $null=Post '/Bai1/TrangThai' 302 $order @{id=$id;trangThaiMoi='HoanTat'}
 $null=Http '/Bai1/DoanhThu?theoThang=true' 200
