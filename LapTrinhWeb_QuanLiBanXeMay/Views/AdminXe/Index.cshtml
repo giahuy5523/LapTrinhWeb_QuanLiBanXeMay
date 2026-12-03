@@ -6,22 +6,26 @@
 @section styles {
     <style>
         .admin-vehicle-list { max-width: 1500px; margin: 0 auto; }
-        .admin-vehicle-heading { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1.25rem; }
-        .admin-vehicle-heading h2 { color:#1d2b40; font-weight:750; letter-spacing:-.025em; }
-        .admin-vehicle-heading p { color:#66758a!important; }
-        .admin-vehicle-table-wrap { overflow-x:auto; border:1px solid #e1e7ef; border-radius:12px; background:#fff; box-shadow:0 5px 18px rgba(31,48,73,.06); }
-        .admin-vehicle-table { min-width:850px; margin:0; --bs-table-bg:#fff; --bs-table-color:#344256; --bs-table-striped-bg:#f5f7fa; --bs-table-striped-color:#344256; --bs-table-hover-bg:#edf4ff; --bs-table-hover-color:#24354c; }
-        .admin-vehicle-table thead th { padding:1rem .8rem; background:#f3f6fa; color:#46566c; border-bottom:1px solid #dfe6ef; font-size:.78rem; font-weight:700; letter-spacing:.035em; white-space:nowrap; }
-        .admin-vehicle-table tbody td { padding:.7rem .8rem; border-color:#edf0f4; color:#344256; vertical-align:middle; }
-        .admin-vehicle-table .vehicle-thumb { width:68px; height:56px; object-fit:contain; border:1px solid #edf0f4; border-radius:8px; background:#fff; }
-        .admin-vehicle-name { color:#24354c!important; font-weight:650; }
-        .admin-vehicle-actions { display:flex; justify-content:flex-end; gap:.4rem; }
-        @@media(max-width:575.98px) { .admin-vehicle-heading { align-items:flex-start; } .admin-vehicle-heading h2 { font-size:1.4rem; } .admin-vehicle-heading .btn { flex-shrink:0; } }
+        .admin-vehicle-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+        .admin-vehicle-heading h1 { color: #1d2b40; font-weight: 700; letter-spacing: -.025em; }
+        .admin-vehicle-heading p { color: #66758a !important; }
+        .admin-vehicle-table-wrap { overflow-x: auto; border: 1px solid #e1e7ef; border-radius: 12px; background: #fff; box-shadow: 0 5px 18px rgba(31,48,73,.06); }
+        .admin-vehicle-table { min-width: 850px; margin: 0; --bs-table-bg: #fff; --bs-table-color: #344256; --bs-table-striped-bg: #f5f7fa; --bs-table-striped-color: #344256; --bs-table-hover-bg: #edf4ff; --bs-table-hover-color: #24354c; }
+        .admin-vehicle-table thead th { padding: 1rem .8rem; background: #f3f6fa; color: #46566c; border-bottom: 1px solid #dfe6ef; font-size: .78rem; font-weight: 700; letter-spacing: .035em; white-space: nowrap; }
+        .admin-vehicle-table tbody td { padding: .7rem .8rem; border-color: #edf0f4; color: #344256; vertical-align: middle; }
+        .admin-vehicle-table .vehicle-thumb { width: 68px; height: 56px; object-fit: contain; border: 1px solid #edf0f4; border-radius: 8px; background: #fff; }
+        .admin-vehicle-name { color: #24354c !important; font-weight: 650; }
+        .admin-vehicle-actions { display: flex; justify-content: flex-end; gap: .4rem; }
+        @@media (max-width: 575.98px) {
+            .admin-vehicle-heading { align-items: flex-start; }
+            .admin-vehicle-heading h1 { font-size: 1.4rem; }
+            .admin-vehicle-heading .btn { flex-shrink: 0; }
+        }
     </style>
 }
 <div class="admin-vehicle-list">
     <div class="admin-vehicle-heading">
-        <div><h2 class="h2 mb-1">Quản lý xe</h2><p class="mb-0">Tổng cộng @Model.TotalCount xe</p></div>
+        <div><h1 class="h2 mb-1">Quản lý xe</h1><p class="mb-0">Tổng cộng @Model.TotalCount xe</p></div>
         <a class="btn btn-primary" href="@Url.Action("Create")">Thêm xe</a>
     </div>
     <div class="admin-vehicle-table-wrap">

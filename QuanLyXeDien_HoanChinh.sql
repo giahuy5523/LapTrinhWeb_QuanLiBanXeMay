@@ -4,7 +4,7 @@
 --
 -- TU DONG CHON CHE DO:
 --   A. Chua co database / database trong: tao schema, procedure, du lieu demo, danh muc va anh.
---   B. Da co schema QuanLyXeDien hop le: cap nhat usp_DatHang, 4 danh muc va anh dang thieu.
+--   B. Da co schema QuanLyXeDien hop le: dong bo schema, module, quyen runtime, danh muc va anh dang thieu.
 --   C. Schema chua day du / co bang khong ro: DUNG, khong tu y ghi de.
 --
 -- KHONG DROP DATABASE, KHONG XOA DON HANG, KHONG RESET TAI KHOAN.
@@ -13,7 +13,6 @@
 -- Anh phai duoc copy vao Content/Img/ tren website; SQL chi luu duong dan.
 -- Du lieu tai khoan va giao dich trong khoi tao moi la DEMO.
 -- BAT BUOC: SSMS > Query > SQLCMD Mode; sao luu truoc khi chay tren DB dang su dung.
--- CHUA KIEM THU CHAY TREN SQL SERVER TRONG PHIEN NAY.
 :ON ERROR EXIT
 
 USE master;
@@ -39,10 +38,9 @@ ELSE IF OBJECT_ID(N'dbo.Xe',N'U') IS NOT NULL
     AND OBJECT_ID(N'dbo.AnhXe',N'U') IS NOT NULL
     AND OBJECT_ID(N'dbo.DonHang',N'U') IS NOT NULL
     AND OBJECT_ID(N'dbo.NguoiDung',N'U') IS NOT NULL
-    AND OBJECT_ID(N'dbo.usp_DatHang',N'P') IS NOT NULL
 BEGIN
     INSERT #QuanLyXeDien_CheDo VALUES ('BO_SUNG');
-    PRINT N'Che do: BO SUNG ANH / DANH MUC (KHONG TAO LAI DATABASE).';
+    PRINT N'Che do: NANG CAP SCHEMA / NGHIEP VU VA BO SUNG DANH MUC.';
 END
 ELSE
 BEGIN
@@ -53,7 +51,51 @@ GO
 -- ========================================================
 -- PHAN A: TAO MOI (CHI CHAY NEU DB CHUA CO BANG)
 -- ========================================================
--- KHOI_TAO - batch 1/29
+IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'BO_SUNG')
+BEGIN
+    BEGIN TRAN;
+    IF EXISTS (SELECT 1 FROM (VALUES
+        (N'dbo.VaiTro'),
+        (N'dbo.ChiNhanh'),
+        (N'dbo.NguoiDung'),
+        (N'dbo.DangNhapNgoai'),
+        (N'dbo.TokenTaiKhoan'),
+        (N'dbo.LoaiXe'),
+        (N'dbo.Xe'),
+        (N'dbo.MauSac'),
+        (N'dbo.BienTheXe'),
+        (N'dbo.AnhXe'),
+        (N'dbo.TonKho'),
+        (N'dbo.KhuyenMai'),
+        (N'dbo.NhaCungCap'),
+        (N'dbo.PhieuNhap'),
+        (N'dbo.ChiTietPhieuNhap'),
+        (N'dbo.GioHang'),
+        (N'dbo.ChiTietGioHang'),
+        (N'dbo.DonHang'),
+        (N'dbo.ChiTietDonHang'),
+        (N'dbo.ThanhToan'),
+        (N'dbo.LichSuDonHang'),
+        (N'dbo.ChinhSachBaoHanh'),
+        (N'dbo.XeBanGiao'),
+        (N'dbo.PhieuBaoHanh'),
+        (N'dbo.DanhGia')
+    ) AS required(Name) WHERE OBJECT_ID(required.Name,N'U') IS NULL)
+        THROW 50801,N'Thieu bang nen; dung nang cap de kiem tra schema.',1;
+    IF EXISTS (SELECT 1 FROM sys.foreign_keys WHERE schema_id=SCHEMA_ID('dbo')
+               AND (is_disabled=1 OR is_not_trusted=1))
+       OR EXISTS (SELECT 1 FROM sys.check_constraints WHERE schema_id=SCHEMA_ID('dbo')
+                  AND (is_disabled=1 OR is_not_trusted=1))
+        THROW 50802,N'Co rang buoc dbo bi vo hieu hoa hoac chua duoc xac minh.',1;
+END;
+GO
+
+-- Tuy chon bat buoc khi tao va ghi vao filtered index.
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET NUMERIC_ROUNDABORT OFF;
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
@@ -267,10 +309,8 @@ USE QuanLyXeDien;';
 END;
 GO
 
--- KHOI_TAO - batch 5/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE FUNCTION dbo.fn_CoQuyenChiNhanh(@NguoiDung int,@ChiNhanh int)
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'CREATE FUNCTION dbo.fn_CoQuyenChiNhanh(@NguoiDung int,@ChiNhanh int)
 RETURNS bit AS
 BEGIN
  DECLARE @OK bit=0;
@@ -279,49 +319,49 @@ BEGIN
  AND (v.TenVaiTro=''QuanTriVien'' OR (v.TenVaiTro=''NhanVien'' AND n.MaChiNhanh=@ChiNhanh))) SET @OK=1;
  RETURN @OK;
 END;';
-END;
+IF OBJECT_ID(N'dbo.fn_CoQuyenChiNhanh',N'FN') IS NOT NULL
+    SET @Module=STUFF(@Module,1,6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 6/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE VIEW dbo.v_GiaXeHienTai AS
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'CREATE VIEW dbo.v_GiaXeHienTai AS
 SELECT x.MaXe,x.TenXe,x.GiaNiemYet,k.MaKhuyenMai,
  CONVERT(decimal(18,0),x.GiaNiemYet-CASE WHEN k.MaKhuyenMai IS NULL THEN 0
  WHEN k.KieuGiam=''PhanTram'' THEN ROUND(x.GiaNiemYet*k.GiaTri/100,0)
  WHEN k.GiaTri>x.GiaNiemYet THEN x.GiaNiemYet ELSE k.GiaTri END) AS GiaBan
 FROM dbo.Xe x LEFT JOIN dbo.KhuyenMai k ON k.MaXe=x.MaXe AND k.HoatDong=1
  AND k.BatDau<=SYSUTCDATETIME() AND SYSUTCDATETIME()<k.KetThuc;';
-END;
+IF OBJECT_ID(N'dbo.v_GiaXeHienTai',N'V') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE VIEW dbo.v_GiaXeHienTai',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 7/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE VIEW dbo.v_TonKhoKhaDung AS
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'CREATE VIEW dbo.v_TonKhoKhaDung AS
 SELECT t.MaTonKho,t.MaChiNhanh,t.MaBienThe,b.MaXe,b.MaMau,t.SoLuongTon,t.SoLuongGiu,
  t.SoLuongTon-t.SoLuongGiu AS SoLuongCoTheBan FROM dbo.TonKho t
  JOIN dbo.BienTheXe b ON b.MaBienThe=t.MaBienThe;';
-END;
+IF OBJECT_ID(N'dbo.v_TonKhoKhaDung',N'V') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE VIEW dbo.v_TonKhoKhaDung',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 8/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE VIEW dbo.v_DoanhThuNgay AS
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'CREATE VIEW dbo.v_DoanhThuNgay AS
 SELECT d.MaChiNhanh,CONVERT(date,DATEADD(hour,7,d.NgayHoanTat)) AS NgayVietNam,
  COUNT_BIG(*) AS SoDon,SUM(d.TienHang) AS DoanhThuXe,
  SUM(d.PhiGiaoHang) AS PhiGiaoHang,SUM(d.TongThanhToan) AS TongThu
 FROM dbo.DonHang d JOIN dbo.ThanhToan t ON t.MaDonHang=d.MaDonHang
 WHERE d.TrangThai=''HoanTat'' AND t.TrangThai=''ThanhCong''
 GROUP BY d.MaChiNhanh,CONVERT(date,DATEADD(hour,7,d.NgayHoanTat));';
-END;
+IF OBJECT_ID(N'dbo.v_DoanhThuNgay',N'V') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE VIEW dbo.v_DoanhThuNgay',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 9/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'/* Khoa tren dong Xe de hai transaction khong tao khuyen mai trung lich.
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'/* Khoa tren dong Xe de hai transaction khong tao khuyen mai trung lich.
    Deadlock 1205 co the xay ra khi sua nhieu xe: rollback va thu lai transaction. */
 CREATE TRIGGER dbo.tr_KhuyenMai_KhongTrung ON dbo.KhuyenMai AFTER INSERT,UPDATE AS
 BEGIN
@@ -335,13 +375,13 @@ BEGIN
  AND a.MaXe IN(SELECT MaXe FROM inserted))
  BEGIN ;THROW 50010,N''Khuyen mai dang hoat dong bi trung khoang thoi gian.'',1; END;
 END;';
-END;
+IF OBJECT_ID(N'dbo.tr_KhuyenMai_KhongTrung',N'TR') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE TRIGGER dbo.tr_KhuyenMai_KhongTrung',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 10/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE TRIGGER dbo.tr_NguoiDung_VaiTro ON dbo.NguoiDung AFTER INSERT,UPDATE AS
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'CREATE TRIGGER dbo.tr_NguoiDung_VaiTro ON dbo.NguoiDung AFTER INSERT,UPDATE AS
 BEGIN
  SET NOCOUNT ON;
  IF EXISTS(SELECT 1 FROM inserted i JOIN dbo.VaiTro v ON i.MaVaiTro=v.MaVaiTro
@@ -349,13 +389,13 @@ BEGIN
  OR (v.TenVaiTro<>''NhanVien'' AND i.MaChiNhanh IS NOT NULL))
  BEGIN ;THROW 50011,N''Nhan vien phai thuoc mot chi nhanh; tai khoan khac de chi nhanh NULL.'',1; END;
 END;';
-END;
+IF OBJECT_ID(N'dbo.tr_NguoiDung_VaiTro',N'TR') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE TRIGGER dbo.tr_NguoiDung_VaiTro',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 11/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE TRIGGER dbo.tr_DanhGia_DaMua ON dbo.DanhGia AFTER INSERT,UPDATE AS
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'CREATE TRIGGER dbo.tr_DanhGia_DaMua ON dbo.DanhGia AFTER INSERT,UPDATE AS
 BEGIN
  SET NOCOUNT ON;
  IF EXISTS(SELECT 1 FROM inserted i WHERE NOT EXISTS(
@@ -364,13 +404,13 @@ BEGIN
  WHERE d.MaKhachHang=i.MaKhachHang AND d.TrangThai=''HoanTat'' AND b.MaXe=i.MaXe))
  BEGIN ;THROW 50012,N''Chi khach da mua xe trong don hoan tat moi duoc danh gia.'',1; END;
 END;';
-END;
+IF OBJECT_ID(N'dbo.tr_DanhGia_DaMua',N'TR') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE TRIGGER dbo.tr_DanhGia_DaMua',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 12/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE PROCEDURE dbo.usp_NhapKho @MaPhieuNhap int,@NguoiThucHien int AS
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'CREATE PROCEDURE dbo.usp_NhapKho @MaPhieuNhap int,@NguoiThucHien int AS
 BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  BEGIN TRY
@@ -396,13 +436,13 @@ BEGIN
  COMMIT;
  END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH;
 END;';
-END;
+IF OBJECT_ID(N'dbo.usp_NhapKho',N'P') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE PROCEDURE dbo.usp_NhapKho',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 13/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'/* Chi tiet cua phieu da nhap phai bat bien. Tao/sua phieu Nhap bang EF transaction,
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'/* Chi tiet cua phieu da nhap phai bat bien. Tao/sua phieu Nhap bang EF transaction,
    khoa dong PhieuNhap truoc khi sua chi tiet. */
 CREATE TRIGGER dbo.tr_ChiTietNhap_Khoa ON dbo.ChiTietPhieuNhap AFTER INSERT,UPDATE,DELETE AS
 BEGIN
@@ -412,7 +452,9 @@ BEGIN
  (SELECT MaPhieuNhap FROM inserted UNION SELECT MaPhieuNhap FROM deleted))
  BEGIN ;THROW 50103,N''Khong sua chi tiet phieu da nhap kho.'',1; END;
 END;';
-END;
+IF OBJECT_ID(N'dbo.tr_ChiTietNhap_Khoa',N'TR') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE TRIGGER dbo.tr_ChiTietNhap_Khoa',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
 -- KHOI_TAO - batch 14/29
@@ -489,10 +531,8 @@ BEGIN
 END;';
 GO
 
--- KHOI_TAO - batch 15/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE PROCEDURE dbo.usp_ThanhToanMoPhong @MaDonHang int,@NguoiThucHien int AS
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'CREATE PROCEDURE dbo.usp_ThanhToanMoPhong @MaDonHang int,@NguoiThucHien int AS
 BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  BEGIN TRY
@@ -502,20 +542,162 @@ BEGIN
  IF @CN IS NULL OR NOT EXISTS(SELECT 1 FROM dbo.NguoiDung WHERE MaNguoiDung=@NguoiThucHien AND HoatDong=1)
  OR dbo.fn_CoQuyenChiNhanh(@NguoiThucHien,@CN)=0
  BEGIN ;THROW 50300,N''Khong co quyen thanh toan don nay.'',1; END;
- IF @TT=''DaHuy'' BEGIN ;THROW 50301,N''Don da huy.'',1; END;
+ IF @TT IS NULL OR @TT NOT IN (''ChoXacNhan'',''DaXacNhan'',''DangGiao'') BEGIN ;THROW 50301,N''Trạng thái đơn không cho phép xác nhận thanh toán.'',1; END;
  UPDATE dbo.ThanhToan SET TrangThai=''ThanhCong'',NgayThanhToan=SYSUTCDATETIME()
  WHERE MaDonHang=@MaDonHang AND TrangThai=''ChuaThanhToan'';
  IF @@ROWCOUNT<>1 BEGIN ;THROW 50302,N''Khong con khoan thanh toan cho xac nhan.'',1; END;
  COMMIT;
  END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH;
 END;';
-END;
+IF OBJECT_ID(N'dbo.usp_ThanhToanMoPhong',N'P') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE PROCEDURE dbo.usp_ThanhToanMoPhong',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 16/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
+-- QA-02: migrate in place; existing rows remain confirmed and keep their warranty links.
+BEGIN TRAN;
+IF COL_LENGTH('dbo.XeBanGiao','TrangThai') IS NULL
 BEGIN
-    EXEC sys.sp_executesql N'CREATE PROCEDURE dbo.usp_DoiTrangThaiDon
+ IF OBJECT_ID('dbo.LichSuXeBanGiao','U') IS NOT NULL
+  THROW 50600,N'QA-02: unexpected partial schema.',1;
+
+ DECLARE @Khung sysname,@ViTri sysname;
+ SELECT @Khung=k.name FROM sys.key_constraints k
+ JOIN sys.index_columns i ON i.object_id=k.parent_object_id AND i.index_id=k.unique_index_id AND i.key_ordinal=1
+ WHERE k.parent_object_id=OBJECT_ID('dbo.XeBanGiao') AND k.type='UQ'
+ AND COL_NAME(i.object_id,i.column_id)='SoKhung'
+ AND NOT EXISTS(SELECT 1 FROM sys.index_columns j WHERE j.object_id=i.object_id AND j.index_id=i.index_id AND j.key_ordinal>1);
+ SELECT @ViTri=k.name FROM sys.key_constraints k
+ JOIN sys.index_columns i ON i.object_id=k.parent_object_id AND i.index_id=k.unique_index_id AND i.key_ordinal=1
+ JOIN sys.index_columns j ON j.object_id=i.object_id AND j.index_id=i.index_id AND j.key_ordinal=2
+ WHERE k.parent_object_id=OBJECT_ID('dbo.XeBanGiao') AND k.type='UQ'
+ AND COL_NAME(i.object_id,i.column_id)='MaChiTietDon' AND COL_NAME(j.object_id,j.column_id)='SoThuTu'
+ AND NOT EXISTS(SELECT 1 FROM sys.index_columns x WHERE x.object_id=i.object_id AND x.index_id=i.index_id AND x.key_ordinal>2);
+ IF @Khung IS NULL OR @ViTri IS NULL OR NOT EXISTS(
+  SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.XeBanGiao') AND name='UX_XeBanGiao_SoMay' AND is_unique=1 AND has_filter=1)
+  THROW 50600,N'QA-02: legacy unique keys do not match the expected schema.',1;
+
+ ALTER TABLE dbo.XeBanGiao ADD TrangThai varchar(10) NOT NULL
+  CONSTRAINT DF_XeBanGiao_TrangThai DEFAULT 'DaBanGiao' WITH VALUES,
+  PhienBan rowversion;
+ ALTER TABLE dbo.XeBanGiao ALTER COLUMN NgayBanGiao datetime2(0) NULL;
+ ALTER TABLE dbo.XeBanGiao ALTER COLUMN NguoiBanGiao int NULL;
+ EXEC sys.sp_executesql N'
+  ALTER TABLE dbo.XeBanGiao WITH CHECK ADD CONSTRAINT CK_XeBanGiao_TrangThai CHECK(
+   (TrangThai=''DaBanGiao'' AND NgayBanGiao IS NOT NULL AND NguoiBanGiao IS NOT NULL)
+   OR (TrangThai IN (''ChuanBi'',''VoHieuHoa'') AND NgayBanGiao IS NULL AND NguoiBanGiao IS NULL
+       AND MaChinhSach IS NULL AND TenChinhSachLucGiao IS NULL AND SoThangBaoHanh IS NULL
+       AND SoKmBaoHanh IS NULL AND NoiDungBaoHanhLucGiao IS NULL AND HetHanBaoHanh IS NULL));
+  CREATE UNIQUE INDEX UX_XeBanGiao_SoKhung_HieuLuc ON dbo.XeBanGiao(SoKhung) WHERE TrangThai<>''VoHieuHoa'';
+  CREATE UNIQUE INDEX UX_XeBanGiao_SoMay_HieuLuc ON dbo.XeBanGiao(SoMay) WHERE TrangThai<>''VoHieuHoa'' AND SoMay IS NOT NULL;
+  CREATE UNIQUE INDEX UX_XeBanGiao_ViTri_HieuLuc ON dbo.XeBanGiao(MaChiTietDon,SoThuTu) WHERE TrangThai<>''VoHieuHoa'';';
+ DECLARE @DropCu nvarchar(max)=N'ALTER TABLE dbo.XeBanGiao DROP CONSTRAINT '+QUOTENAME(@Khung)+N', '+QUOTENAME(@ViTri)+N';';
+ EXEC sys.sp_executesql @DropCu;
+ DROP INDEX UX_XeBanGiao_SoMay ON dbo.XeBanGiao;
+
+ CREATE TABLE dbo.LichSuXeBanGiao(
+  MaLichSu int IDENTITY PRIMARY KEY,
+  MaXeBanGiao int NOT NULL REFERENCES dbo.XeBanGiao(MaXeBanGiao),
+  NguoiThucHien int NOT NULL REFERENCES dbo.NguoiDung(MaNguoiDung),
+  ThoiDiem datetime2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
+  ThaoTac varchar(12) NOT NULL CHECK(ThaoTac IN ('Tao','Sua','XacNhan','VoHieuHoa')),
+  TrangThaiCu varchar(10) NULL, TrangThaiMoi varchar(10) NOT NULL,
+  SoKhungCu varchar(50) NULL, SoKhungMoi varchar(50) NOT NULL,
+  SoMayCu varchar(50) NULL, SoMayMoi varchar(50) NULL
+ );
+END;
+IF COL_LENGTH('dbo.XeBanGiao','PhienBan') IS NULL OR OBJECT_ID('dbo.LichSuXeBanGiao','U') IS NULL
+ OR NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID('dbo.XeBanGiao')
+               AND name='CK_XeBanGiao_TrangThai' AND is_disabled=0 AND is_not_trusted=0)
+ OR EXISTS(SELECT 1 FROM (VALUES
+     ('UX_XeBanGiao_SoKhung_HieuLuc'),('UX_XeBanGiao_SoMay_HieuLuc'),('UX_XeBanGiao_ViTri_HieuLuc')
+ ) required(Name) WHERE NOT EXISTS(
+     SELECT 1 FROM sys.indexes i WHERE i.object_id=OBJECT_ID('dbo.XeBanGiao') AND i.name=required.Name
+     AND i.is_unique=1 AND i.has_filter=1 AND i.is_disabled=0))
+ THROW 50600,N'QA-02: incomplete handover schema.',1;
+GO
+
+IF OBJECT_ID(N'dbo.usp_GhiXeBanGiao',N'P') IS NULL EXEC(N'CREATE PROCEDURE dbo.usp_GhiXeBanGiao AS RETURN;');
+EXEC sys.sp_executesql N'ALTER PROCEDURE dbo.usp_GhiXeBanGiao
+ @MaChiTietDon int,@SoThuTu int,@SoKhung varchar(50),@SoMay varchar(50)=NULL,
+ @NguoiThucHien int,@PhienBan binary(8)=NULL AS
+BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ BEGIN TRY
+ BEGIN TRAN;
+ DECLARE @Don int,@CN int,@SL int,@TT varchar(15),@XeBanGiao int,@TrangThaiXe varchar(10);
+ SELECT @Don=MaDonHang,@SL=SoLuong FROM dbo.ChiTietDonHang WHERE MaChiTietDon=@MaChiTietDon;
+ SELECT @CN=MaChiNhanh,@TT=TrangThai FROM dbo.DonHang WITH(UPDLOCK,HOLDLOCK) WHERE MaDonHang=@Don;
+ IF @CN IS NULL OR dbo.fn_CoQuyenChiNhanh(@NguoiThucHien,@CN)=0 OR @TT NOT IN (''DaXacNhan'',''DangGiao'')
+ BEGIN ;THROW 50500,N''Không có quyền hoặc đơn chưa sẵn sàng chuẩn bị xe.'',1; END;
+ IF @SoThuTu IS NULL OR @SoThuTu<1 OR @SoThuTu>@SL
+ BEGIN ;THROW 50501,N''Số thứ tự vượt số lượng mua.'',1; END;
+ SET @SoKhung=UPPER(LTRIM(RTRIM(@SoKhung)));
+ SET @SoMay=NULLIF(UPPER(LTRIM(RTRIM(@SoMay))),'''');
+ IF NULLIF(@SoKhung,'''') IS NULL
+ BEGIN ;THROW 50601,N''Cần nhập số khung.'',1; END;
+
+ SELECT @XeBanGiao=MaXeBanGiao,@TrangThaiXe=TrangThai FROM dbo.XeBanGiao
+ WHERE MaChiTietDon=@MaChiTietDon AND SoThuTu=@SoThuTu AND TrangThai<>''VoHieuHoa'';
+ DECLARE @LichSu TABLE(MaXe int,TTcu varchar(10),TTmoi varchar(10),KhungCu varchar(50),KhungMoi varchar(50),MayCu varchar(50),MayMoi varchar(50));
+ IF @XeBanGiao IS NULL AND @PhienBan IS NULL
+ BEGIN
+ INSERT dbo.XeBanGiao(MaChiTietDon,SoThuTu,SoKhung,SoMay,TrangThai)
+ OUTPUT inserted.MaXeBanGiao,NULL,inserted.TrangThai,NULL,inserted.SoKhung,NULL,inserted.SoMay INTO @LichSu
+ VALUES(@MaChiTietDon,@SoThuTu,@SoKhung,@SoMay,''ChuanBi'');
+ END
+ ELSE
+ BEGIN
+ IF @XeBanGiao IS NULL OR @TrangThaiXe<>''ChuanBi'' OR @PhienBan IS NULL
+ BEGIN ;THROW 50602,N''Vị trí đã có xe hoặc không còn được hiệu chỉnh. Tải lại đơn.'',1; END;
+ UPDATE dbo.XeBanGiao SET SoKhung=@SoKhung,SoMay=@SoMay
+ OUTPUT inserted.MaXeBanGiao,deleted.TrangThai,inserted.TrangThai,deleted.SoKhung,inserted.SoKhung,deleted.SoMay,inserted.SoMay INTO @LichSu
+ WHERE MaXeBanGiao=@XeBanGiao AND PhienBan=@PhienBan;
+ IF @@ROWCOUNT<>1 BEGIN ;THROW 50602,N''Dữ liệu xe đã thay đổi. Tải lại đơn.'',1; END;
+ END;
+ INSERT dbo.LichSuXeBanGiao(MaXeBanGiao,NguoiThucHien,ThaoTac,TrangThaiCu,TrangThaiMoi,SoKhungCu,SoKhungMoi,SoMayCu,SoMayMoi)
+ SELECT MaXe,@NguoiThucHien,CASE WHEN TTcu IS NULL THEN ''Tao'' ELSE ''Sua'' END,TTcu,TTmoi,KhungCu,KhungMoi,MayCu,MayMoi FROM @LichSu;
+ COMMIT;
+ END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH;
+END;';
+GO
+IF OBJECT_ID(N'dbo.usp_XacNhanBanGiao',N'P') IS NULL EXEC(N'CREATE PROCEDURE dbo.usp_XacNhanBanGiao AS RETURN;');
+EXEC sys.sp_executesql N'ALTER PROCEDURE dbo.usp_XacNhanBanGiao @MaDonHang int,@NguoiThucHien int AS
+BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ BEGIN TRY
+ BEGIN TRAN;
+ DECLARE @CN int,@TT varchar(15),@Nhan varchar(15),@Ngay datetime2(0);
+ SELECT @CN=MaChiNhanh,@TT=TrangThai,@Nhan=HinhThucNhan
+ FROM dbo.DonHang WITH(UPDLOCK,HOLDLOCK) WHERE MaDonHang=@MaDonHang;
+ IF @CN IS NULL OR dbo.fn_CoQuyenChiNhanh(@NguoiThucHien,@CN)=0 OR NOT(
+  (@Nhan=''TaiCuaHang'' AND @TT=''DaXacNhan'') OR (@Nhan=''GiaoTanNoi'' AND @TT=''DangGiao''))
+ BEGIN ;THROW 50603,N''Không có quyền hoặc trạng thái đơn chưa phù hợp để bàn giao.'',1; END;
+ IF NOT EXISTS(SELECT 1 FROM dbo.ThanhToan WHERE MaDonHang=@MaDonHang AND TrangThai=''ThanhCong'')
+ BEGIN ;THROW 50604,N''Cần thanh toán thành công trước khi bàn giao.'',1; END;
+ IF NOT EXISTS(SELECT 1 FROM dbo.ChiTietDonHang WHERE MaDonHang=@MaDonHang)
+ OR EXISTS(SELECT 1 FROM dbo.ChiTietDonHang c WHERE c.MaDonHang=@MaDonHang AND c.SoLuong<>
+  (SELECT COUNT(*) FROM dbo.XeBanGiao g WHERE g.MaChiTietDon=c.MaChiTietDon AND g.TrangThai IN (''ChuanBi'',''DaBanGiao'')))
+ BEGIN ;THROW 50605,N''Chưa chuẩn bị đủ xe để bàn giao.'',1; END;
+ SET @Ngay=SYSUTCDATETIME();
+ DECLARE @LichSu TABLE(MaXe int,SoKhung varchar(50),SoMay varchar(50));
+ UPDATE g SET TrangThai=''DaBanGiao'',NgayBanGiao=@Ngay,NguoiBanGiao=@NguoiThucHien,
+  MaChinhSach=p.MaChinhSach,TenChinhSachLucGiao=p.TenChinhSach,SoThangBaoHanh=p.SoThang,
+  SoKmBaoHanh=p.SoKmToiDa,NoiDungBaoHanhLucGiao=p.NoiDung,HetHanBaoHanh=CONVERT(date,DATEADD(month,p.SoThang,@Ngay))
+ OUTPUT inserted.MaXeBanGiao,inserted.SoKhung,inserted.SoMay INTO @LichSu
+ FROM dbo.XeBanGiao g JOIN dbo.ChiTietDonHang c ON c.MaChiTietDon=g.MaChiTietDon
+ JOIN dbo.BienTheXe b ON b.MaBienThe=c.MaBienThe
+ LEFT JOIN dbo.ChinhSachBaoHanh p WITH(HOLDLOCK) ON p.MaXe=b.MaXe AND p.HoatDong=1
+ WHERE c.MaDonHang=@MaDonHang AND g.TrangThai=''ChuanBi'';
+ IF @@ROWCOUNT=0 BEGIN ;THROW 50606,N''Đơn đã xác nhận bàn giao.'',1; END;
+ INSERT dbo.LichSuXeBanGiao(MaXeBanGiao,NguoiThucHien,ThaoTac,TrangThaiCu,TrangThaiMoi,SoKhungCu,SoKhungMoi,SoMayCu,SoMayMoi)
+ SELECT MaXe,@NguoiThucHien,''XacNhan'',''ChuanBi'',''DaBanGiao'',SoKhung,SoKhung,SoMay,SoMay FROM @LichSu;
+ COMMIT;
+ END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH;
+END;';
+GO
+IF OBJECT_ID(N'dbo.usp_DoiTrangThaiDon',N'P') IS NULL EXEC(N'CREATE PROCEDURE dbo.usp_DoiTrangThaiDon AS RETURN;');
+EXEC sys.sp_executesql N'ALTER PROCEDURE dbo.usp_DoiTrangThaiDon
  @MaDonHang int,@NguoiThucHien int,@TrangThaiMoi varchar(15),@LyDo nvarchar(500)=NULL AS
 BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -535,26 +717,46 @@ BEGIN
  (@TrangThaiMoi=''DangGiao'' AND @Nhan=''GiaoTanNoi'') OR (@TrangThaiMoi=''HoanTat'' AND @Nhan=''TaiCuaHang''))) OR
  (@Cu=''DangGiao'' AND @TrangThaiMoi=''HoanTat''))
  BEGIN ;THROW 50401,N''Chuyen trang thai khong hop le.'',1; END;
+ DECLARE @SoDongTon int;
+ IF @TrangThaiMoi IN (''DaHuy'',''HoanTat'')
+ BEGIN
+ SELECT @SoDongTon=COUNT(*) FROM dbo.ChiTietDonHang WHERE MaDonHang=@MaDonHang;
+ IF @SoDongTon=0 BEGIN ;THROW 50406,N''Don khong co chi tiet de cap nhat ton kho.'',1; END;
+ END;
  IF @TrangThaiMoi=''DaHuy''
  BEGIN
  IF @LyDo IS NULL OR LEN(LTRIM(RTRIM(@LyDo)))=0 BEGIN ;THROW 50402,N''Can ly do huy.'',1; END;
- IF EXISTS(SELECT 1 FROM dbo.XeBanGiao g JOIN dbo.ChiTietDonHang c ON c.MaChiTietDon=g.MaChiTietDon WHERE c.MaDonHang=@MaDonHang)
+ IF EXISTS(SELECT 1 FROM dbo.XeBanGiao g JOIN dbo.ChiTietDonHang c ON c.MaChiTietDon=g.MaChiTietDon WHERE c.MaDonHang=@MaDonHang AND g.TrangThai=''DaBanGiao'')
  BEGIN ;THROW 50403,N''Don da ghi nhan xe ban giao, khong duoc huy.'',1; END;
  UPDATE t SET SoLuongGiu=t.SoLuongGiu-c.SoLuong FROM dbo.TonKho t
- JOIN dbo.ChiTietDonHang c ON c.MaBienThe=t.MaBienThe WHERE t.MaChiNhanh=@CN AND c.MaDonHang=@MaDonHang;
+ JOIN dbo.ChiTietDonHang c ON c.MaBienThe=t.MaBienThe
+ WHERE t.MaChiNhanh=@CN AND c.MaDonHang=@MaDonHang
+ AND t.SoLuongTon>=t.SoLuongGiu AND t.SoLuongGiu>=c.SoLuong;
+ IF @@ROWCOUNT<>@SoDongTon
+ BEGIN ;THROW 50407,N''Thieu dong ton kho hoac so luong giu khong hop le khi huy don.'',1; END;
  UPDATE dbo.ThanhToan SET TrangThai=''DaHoanTien'',NgayHoanTien=SYSUTCDATETIME()
  WHERE MaDonHang=@MaDonHang AND TrangThai=''ThanhCong'';
+ DECLARE @LichSuHuy TABLE(MaXe int,SoKhung varchar(50),SoMay varchar(50));
+ UPDATE g SET TrangThai=''VoHieuHoa''
+ OUTPUT inserted.MaXeBanGiao,inserted.SoKhung,inserted.SoMay INTO @LichSuHuy
+ FROM dbo.XeBanGiao g JOIN dbo.ChiTietDonHang c ON c.MaChiTietDon=g.MaChiTietDon
+ WHERE c.MaDonHang=@MaDonHang AND g.TrangThai=''ChuanBi'';
+ INSERT dbo.LichSuXeBanGiao(MaXeBanGiao,NguoiThucHien,ThaoTac,TrangThaiCu,TrangThaiMoi,SoKhungCu,SoKhungMoi,SoMayCu,SoMayMoi)
+ SELECT MaXe,@NguoiThucHien,''VoHieuHoa'',''ChuanBi'',''VoHieuHoa'',SoKhung,SoKhung,SoMay,SoMay FROM @LichSuHuy;
  END;
  IF @TrangThaiMoi=''HoanTat''
  BEGIN
  IF NOT EXISTS(SELECT 1 FROM dbo.ThanhToan WHERE MaDonHang=@MaDonHang AND TrangThai=''ThanhCong'')
  BEGIN ;THROW 50404,N''Can thanh toan mo phong thanh cong truoc khi hoan tat.'',1; END;
  IF EXISTS(SELECT 1 FROM dbo.ChiTietDonHang c WHERE c.MaDonHang=@MaDonHang AND c.SoLuong<>
- (SELECT COUNT(*) FROM dbo.XeBanGiao g WHERE g.MaChiTietDon=c.MaChiTietDon))
- BEGIN ;THROW 50405,N''Chua ghi du so khung cho tung chiec xe.'',1; END;
+ (SELECT COUNT(*) FROM dbo.XeBanGiao g WHERE g.MaChiTietDon=c.MaChiTietDon AND g.TrangThai=''DaBanGiao''))
+ BEGIN ;THROW 50405,N''Chua xac nhan ban giao du tung chiec xe.'',1; END;
  UPDATE t SET SoLuongTon=t.SoLuongTon-c.SoLuong,SoLuongGiu=t.SoLuongGiu-c.SoLuong
  FROM dbo.TonKho t JOIN dbo.ChiTietDonHang c ON c.MaBienThe=t.MaBienThe
- WHERE t.MaChiNhanh=@CN AND c.MaDonHang=@MaDonHang;
+ WHERE t.MaChiNhanh=@CN AND c.MaDonHang=@MaDonHang
+ AND t.SoLuongTon>=t.SoLuongGiu AND t.SoLuongGiu>=c.SoLuong;
+ IF @@ROWCOUNT<>@SoDongTon
+ BEGIN ;THROW 50408,N''Thieu dong ton kho hoac so luong giu khong hop le khi hoan tat don.'',1; END;
  END;
  UPDATE dbo.DonHang SET TrangThai=@TrangThaiMoi,
  NgayHoanTat=CASE WHEN @TrangThaiMoi=''HoanTat'' THEN SYSUTCDATETIME() ELSE NULL END WHERE MaDonHang=@MaDonHang;
@@ -563,41 +765,12 @@ BEGIN
  COMMIT;
  END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH;
 END;';
-END;
+GO
+COMMIT;
 GO
 
--- KHOI_TAO - batch 17/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE PROCEDURE dbo.usp_GhiXeBanGiao
- @MaChiTietDon int,@SoThuTu int,@SoKhung varchar(50),@SoMay varchar(50)=NULL,@NguoiThucHien int AS
-BEGIN
- SET NOCOUNT ON; SET XACT_ABORT ON;
- BEGIN TRY
- BEGIN TRAN;
- DECLARE @Don int,@CN int,@SL int,@TT varchar(15),@Xe int,@Ngay datetime2(0)=SYSUTCDATETIME();
- SELECT @Don=MaDonHang FROM dbo.ChiTietDonHang WHERE MaChiTietDon=@MaChiTietDon;
- SELECT @CN=MaChiNhanh,@TT=TrangThai FROM dbo.DonHang WITH(UPDLOCK,HOLDLOCK) WHERE MaDonHang=@Don;
- SELECT @SL=c.SoLuong,@Xe=b.MaXe FROM dbo.ChiTietDonHang c JOIN dbo.BienTheXe b ON b.MaBienThe=c.MaBienThe WHERE c.MaChiTietDon=@MaChiTietDon;
- IF @CN IS NULL OR dbo.fn_CoQuyenChiNhanh(@NguoiThucHien,@CN)=0 OR @TT NOT IN (''DaXacNhan'',''DangGiao'')
- BEGIN ;THROW 50500,N''Khong co quyen hoac don chua san sang ban giao.'',1; END;
- IF @SoThuTu IS NULL OR @SoThuTu<1 OR @SoThuTu>@SL
- BEGIN ;THROW 50501,N''So thu tu vuot so luong mua.'',1; END;
- INSERT dbo.XeBanGiao(MaChiTietDon,SoThuTu,SoKhung,SoMay,NgayBanGiao,NguoiBanGiao,
- MaChinhSach,TenChinhSachLucGiao,SoThangBaoHanh,SoKmBaoHanh,NoiDungBaoHanhLucGiao,HetHanBaoHanh)
- SELECT @MaChiTietDon,@SoThuTu,UPPER(LTRIM(RTRIM(@SoKhung))),NULLIF(UPPER(LTRIM(RTRIM(@SoMay))),''''),@Ngay,@NguoiThucHien,
- p.MaChinhSach,p.TenChinhSach,p.SoThang,p.SoKmToiDa,p.NoiDung,CONVERT(date,DATEADD(month,p.SoThang,@Ngay))
- FROM (SELECT @Xe AS MaXe) x LEFT JOIN dbo.ChinhSachBaoHanh p WITH(HOLDLOCK) ON p.MaXe=x.MaXe AND p.HoatDong=1;
- COMMIT;
- END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH;
-END;';
-END;
-GO
-
--- KHOI_TAO - batch 18/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE TRIGGER dbo.tr_BaoHanh_HopLe ON dbo.PhieuBaoHanh AFTER INSERT,UPDATE AS
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'CREATE TRIGGER dbo.tr_BaoHanh_HopLe ON dbo.PhieuBaoHanh AFTER INSERT,UPDATE AS
 BEGIN
  SET NOCOUNT ON;
  IF EXISTS(SELECT 1 FROM inserted i JOIN dbo.XeBanGiao g ON g.MaXeBanGiao=i.MaXeBanGiao
@@ -610,13 +783,13 @@ BEGIN
  (g.SoKmBaoHanh IS NOT NULL AND (i.SoKmHienTai IS NULL OR i.SoKmHienTai>g.SoKmBaoHanh)))))
  BEGIN ;THROW 50502,N''Xe chua hoan tat don, het han/qua km, hoac nguoi tiep nhan sai quyen. Phieu tu choi van duoc ghi de luu lich su.'',1; END;
 END;';
-END;
+IF OBJECT_ID(N'dbo.tr_BaoHanh_HopLe',N'TR') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE TRIGGER dbo.tr_BaoHanh_HopLe',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 19/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'/* Dong bang chi tiet sau khi dat: khong sua/xoa de tranh lech gia va ton kho.
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'/* Dong bang chi tiet sau khi dat: khong sua/xoa de tranh lech gia va ton kho.
    Chi insert trong usp_DatHang, truoc khi tao dong ThanhToan. */
 CREATE TRIGGER dbo.tr_ChiTietDon_BatBien ON dbo.ChiTietDonHang AFTER INSERT,UPDATE,DELETE AS
 BEGIN
@@ -626,13 +799,13 @@ BEGIN
  WHERE d.TrangThai<>''ChoXacNhan'' OR EXISTS(SELECT 1 FROM dbo.ThanhToan t WHERE t.MaDonHang=i.MaDonHang))
  BEGIN ;THROW 50503,N''Chi tiet don da dat khong duoc sua/xoa/them. Hay huy don va dat lai.'',1; END;
 END;';
-END;
+IF OBJECT_ID(N'dbo.tr_ChiTietDon_BatBien',N'TR') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE TRIGGER dbo.tr_ChiTietDon_BatBien',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
--- KHOI_TAO - batch 20/29
-IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'KHOI_TAO')
-BEGIN
-    EXEC sys.sp_executesql N'CREATE PROCEDURE dbo.usp_DungTokenDatLaiMatKhau
+-- Dinh nghia dung chung: ALTER giu quyen hien co.
+DECLARE @Module nvarchar(max)=N'CREATE PROCEDURE dbo.usp_DungTokenDatLaiMatKhau
  @TokenBam binary(32),@MatKhauBam varbinary(32),@Salt varbinary(16),@SoVongLap int AS
 BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -653,7 +826,9 @@ BEGIN
  COMMIT;
  END TRY BEGIN CATCH IF @@TRANCOUNT>0 ROLLBACK; THROW; END CATCH;
 END;';
-END;
+IF OBJECT_ID(N'dbo.usp_DungTokenDatLaiMatKhau',N'P') IS NOT NULL
+    SET @Module=STUFF(@Module,CHARINDEX(N'CREATE PROCEDURE dbo.usp_DungTokenDatLaiMatKhau',@Module),6,N'ALTER');
+EXEC sys.sp_executesql @Module;
 GO
 
 -- KHOI_TAO - batch 21/29
@@ -913,6 +1088,7 @@ EXEC dbo.usp_ThanhToanMoPhong @Don,2; EXEC dbo.usp_DoiTrangThaiDon @Don,2,''DaXa
 SELECT @CT=MaChiTietDon FROM dbo.ChiTietDonHang WHERE MaDonHang=@Don;
 EXEC dbo.usp_GhiXeBanGiao @CT,1,''DEMO-KHUNG-001'',''DEMO-MAY-001'',2;
 EXEC dbo.usp_GhiXeBanGiao @CT,2,''DEMO-KHUNG-002'',NULL,2;
+EXEC dbo.usp_XacNhanBanGiao @Don,2;
 EXEC dbo.usp_DoiTrangThaiDon @Don,2,''HoanTat'';
 INSERT dbo.DanhGia(MaKhachHang,MaXe,SoSao,NoiDung) VALUES(4,1,5,N''Đánh giá DEMO để kiểm tra giao diện.'');
 INSERT dbo.PhieuBaoHanh(MaXeBanGiao,MaChiNhanh,NguoiTiepNhan,SoKmHienTai,MoTaLoi) SELECT MaXeBanGiao,1,2,100,N''Lỗi DEMO để kiểm tra tiếp nhận'' FROM dbo.XeBanGiao WHERE SoKhung=''DEMO-KHUNG-001'';
@@ -1161,7 +1337,64 @@ SELECT x.TenXe,COUNT(a.MaAnh) AS SoAnh FROM dbo.Xe x LEFT JOIN dbo.AnhXe a ON a.
 END;
 GO
 
+-- Quyen runtime theo doi tuong; DBA gan database user sau khi doi chieu danh tinh.
+IF DATABASE_PRINCIPAL_ID(N'WebQuanLyXeDien') IS NULL
+    CREATE ROLE WebQuanLyXeDien AUTHORIZATION dbo;
+ELSE IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name=N'WebQuanLyXeDien' AND type='R')
+    THROW 50803,N'Ten WebQuanLyXeDien da duoc dung cho principal khac.',1;
+GRANT SELECT ON OBJECT::dbo.NguoiDung TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.VaiTro TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.ChiNhanh TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.LoaiXe TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.Xe TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.BienTheXe TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.MauSac TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.AnhXe TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.KhuyenMai TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.GioHang TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.ChiTietGioHang TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.DonHang TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.ChiTietDonHang TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.ThanhToan TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.LichSuDonHang TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.XeBanGiao TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.DanhGia TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.ChinhSachBaoHanh TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.v_GiaXeHienTai TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.v_TonKhoKhaDung TO WebQuanLyXeDien;
+GRANT SELECT ON OBJECT::dbo.v_DoanhThuNgay TO WebQuanLyXeDien;
+GRANT EXECUTE ON OBJECT::dbo.usp_DatHang TO WebQuanLyXeDien;
+GRANT EXECUTE ON OBJECT::dbo.usp_DoiTrangThaiDon TO WebQuanLyXeDien;
+GRANT EXECUTE ON OBJECT::dbo.usp_ThanhToanMoPhong TO WebQuanLyXeDien;
+GRANT EXECUTE ON OBJECT::dbo.usp_GhiXeBanGiao TO WebQuanLyXeDien;
+GRANT EXECUTE ON OBJECT::dbo.usp_XacNhanBanGiao TO WebQuanLyXeDien;
+GRANT INSERT ON OBJECT::dbo.NguoiDung TO WebQuanLyXeDien;
+GRANT INSERT ON OBJECT::dbo.GioHang TO WebQuanLyXeDien;
+GRANT INSERT, DELETE ON OBJECT::dbo.ChiTietGioHang TO WebQuanLyXeDien;
+GRANT INSERT, DELETE ON OBJECT::dbo.Xe TO WebQuanLyXeDien;
+GRANT INSERT, DELETE ON OBJECT::dbo.LoaiXe TO WebQuanLyXeDien;
+GRANT INSERT, DELETE ON OBJECT::dbo.KhuyenMai TO WebQuanLyXeDien;
+GRANT INSERT, DELETE ON OBJECT::dbo.AnhXe TO WebQuanLyXeDien;
+GRANT UPDATE ON OBJECT::dbo.NguoiDung (MatKhauBam,Salt,SoVongLap) TO WebQuanLyXeDien;
+GRANT UPDATE ON OBJECT::dbo.GioHang (MaChiNhanh) TO WebQuanLyXeDien;
+GRANT UPDATE ON OBJECT::dbo.ChiTietGioHang (SoLuong) TO WebQuanLyXeDien;
+GRANT UPDATE ON OBJECT::dbo.Xe (MaLoaiXe,TenXe,Slug,ThuongHieu,GiaNiemYet,MoTa,ThongSo,HoatDong,NoiBat) TO WebQuanLyXeDien;
+GRANT UPDATE ON OBJECT::dbo.LoaiXe (TenLoaiXe,HoatDong) TO WebQuanLyXeDien;
+GRANT UPDATE ON OBJECT::dbo.KhuyenMai (MaXe,KieuGiam,GiaTri,BatDau,KetThuc,HoatDong) TO WebQuanLyXeDien;
+GRANT UPDATE ON OBJECT::dbo.AnhXe (DuongDan) TO WebQuanLyXeDien;
+
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'QuanLyXeDienSchemaVersion')
+    EXEC sys.sp_addextendedproperty @name=N'QuanLyXeDienSchemaVersion',@value=N'QA04';
+ELSE IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'QuanLyXeDienSchemaVersion' AND CONVERT(nvarchar(128),value)<>N'QA04')
+    THROW 50804,N'Catalog co phien ban schema khac. Kiem tra goi nang cap phu hop.',1;
+
+IF EXISTS (SELECT 1 FROM #QuanLyXeDien_CheDo WHERE CheDo = 'BO_SUNG')
+    COMMIT;
+GO
+
 PRINT N'Hoan tat SQL mot file. Kiem tra cac bang, danh muc va duong dan anh trong ket qua phia tren.';
 SELECT CheDo AS CheDoDaChay FROM #QuanLyXeDien_CheDo;
+SELECT CONVERT(nvarchar(128),value) AS PhienBanSchema
+FROM sys.extended_properties WHERE class=0 AND name=N'QuanLyXeDienSchemaVersion';
 DROP TABLE #QuanLyXeDien_CheDo;
 GO

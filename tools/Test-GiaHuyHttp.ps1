@@ -1,12 +1,13 @@
 ﻿param(
     [Parameter(Mandatory=$true)][string]$Database,
+    [string]$Server = 'LAPTOP-V8O0L1BT',
     [ValidateRange(44300,44399)][int]$Port=44379
 )
 
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'GiaHuyTestDatabase.ps1')
 $project = (Resolve-Path (Join-Path $PSScriptRoot '../LapTrinhWeb_QuanLiBanXeMay')).Path
-$connection = New-GiaHuyTestConnection $project $Database
+$connection = New-GiaHuyTestConnection $project $Database $Server
 $key = [guid]::NewGuid().ToString('N')
 # A copied web root inside the project is discovered by ASP.NET Razor precompilation.
 $work = Join-Path ([System.IO.Path]::GetTempPath()) "GiaHuy-HttpSmoke-$key"
@@ -30,7 +31,7 @@ protected void Page_Load(object sender, EventArgs e) {
     if (!Request.IsLocal || Request.QueryString["key"] != "$key") { Response.StatusCode = 404; return; }
     using (var db = new QuanLyXeDienEntities()) {
         Response.ContentType = "text/plain";
-        Response.Write(db.Database.SqlQuery<string>("SELECT DB_NAME()").Single());
+        Response.Write(db.Database.SqlQuery<string>(@"SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ServerName')) + N'|' + DB_NAME() + N'|' + CONVERT(nvarchar(128), (SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'QuanLyXeDienSchemaVersion'))").Single());
     }
 }
 </script>
@@ -38,9 +39,10 @@ protected void Page_Load(object sender, EventArgs e) {
 Set-Content -LiteralPath (Join-Path $site '__qaCatalog.aspx') -Value $probe -Encoding Ascii
 
 function Assert-TestDatabase {
-    $catalog = & curl.exe -kfSs --max-time 15 "$base/__qaCatalog.aspx?key=$key"
-    if ($LASTEXITCODE -ne 0 -or $catalog -cne $Database) {
-        throw "EF runtime database verification failed. Expected '$Database', received '$catalog'."
+    $identity = & curl.exe -kfSs --max-time 15 "$base/__qaCatalog.aspx?key=$key"
+    $expectedIdentity = "$Server|$Database|QA04"
+    if ($LASTEXITCODE -ne 0 -or $identity -cne $expectedIdentity) {
+        throw "EF runtime identity verification failed. Expected server/catalog/marker '$expectedIdentity', received '$identity'."
     }
 }
 
@@ -56,19 +58,22 @@ $hostConfig.Save($hostPath)
 $proc = Start-Process "$iis/iisexpress.exe" -ArgumentList @("/config:`"$hostPath`"", ('/site:' + $node.GetAttribute('name')), '/systray:false') -WindowStyle Hidden -PassThru -RedirectStandardOutput "$work/iis.out" -RedirectStandardError "$work/iis.err"
 try {
     $ready = & curl.exe -kfSs --retry 5 --retry-connrefused --max-time 40 "$base/__qaCatalog.aspx?key=$key"
-    if ($LASTEXITCODE -ne 0 -or $ready -cne $Database -or $proc.HasExited) { throw "IIS/EF preflight failed. Expected '$Database', received '$ready'." }
-    Write-Output "PASS EF runtime database: $ready"
+    $expectedIdentity = "$Server|$Database|QA04"
+    if ($LASTEXITCODE -ne 0 -or $ready -cne $expectedIdentity -or $proc.HasExited) { throw "IIS/EF preflight failed. Expected '$expectedIdentity', received '$ready'." }
+    Write-Output "PASS EF runtime server/catalog/marker: $ready"
 $script:jar=Join-Path $work ('cookies-'+[guid]::NewGuid())
 $body=Join-Path $work 'last.html'
-function Http($url,$status,[hashtable]$form=$null,[string]$image){
+function Http($url,$status,[hashtable]$form=$null,[string]$image,[hashtable]$uploads=$null){
  $args=@('-ksS','--max-time','30','-b',$script:jar,'-c',$script:jar,'-o',$body,'-w','%{http_code}|%{redirect_url}')
  if($null -ne $form){
   Assert-TestDatabase
+  $multipart = [bool]$image -or ($null -ne $uploads -and $uploads.Count -gt 0)
   foreach($k in $form.Keys){
-   if($image){$args+=@('--form-string',"$k=$($form[$k])")}
+   if($multipart){$args+=@('--form-string',"$k=$($form[$k])")}
    else{$args+=@('--data-urlencode',"$k=$($form[$k])")}
   }
   if($image){$args+=@('--form',('ImageFile=@'+$image))}
+  if($uploads){foreach($k in $uploads.Keys){$args+=@('--form',("$k=@"+$uploads[$k]))}}
  }
  $result=& curl.exe @args ($base+$url)
  if($LASTEXITCODE -ne 0 -or "$result" -notlike "$status|*"){throw "HTTP expected $status for $url, got $result. Inspect last.html"}
@@ -79,15 +84,24 @@ function Match($html,$pattern){
  if($html -notmatch $pattern){throw "Missing markup $pattern"}
  $Matches[1]
 }
-function Post($url,$status,$html,$form,[string]$image){
+function VariantFields($html){
+ $fields=@{}
+ foreach($tag in [regex]::Matches($html,'<input\b[^>]*>')){
+  $name=[regex]::Match($tag.Value,'\bname="(Variants\[[^"]+)"')
+  $value=[regex]::Match($tag.Value,'\bvalue="([^"]*)"')
+  if($name.Success -and $value.Success){$fields[$name.Groups[1].Value]=[System.Net.WebUtility]::HtmlDecode($value.Groups[1].Value)}
+ }
+ $fields
+}
+function Post($url,$status,$html,$form,[string]$image,[hashtable]$uploads){
  $form['__RequestVerificationToken']=Match $html 'name="__RequestVerificationToken"[^>]+value="([^"]+)"'
- Http $url $status $form $image
+ Http $url $status $form $image $uploads
 }
 function Sql($stmt){
- $c=New-Object System.Data.SqlClient.SqlConnection "Server=.;Database=$Database;Integrated Security=True"
+ $c=New-Object System.Data.SqlClient.SqlConnection "Server=$Server;Database=$Database;Integrated Security=True;Encrypt=True;TrustServerCertificate=True"
  $c.Open()
  try {if($c.Database -cne $Database){throw 'Wrong SQL target'}
- $q=$c.CreateCommand(); $q.CommandText="SELECT DB_NAME()"; if($q.ExecuteScalar() -cne $Database){throw "Wrong SQL runtime catalog"}; $q.CommandText=$stmt
+ $q=$c.CreateCommand(); $q.CommandText="SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ServerName')) + N'|' + DB_NAME() + N'|' + CONVERT(nvarchar(128), (SELECT value FROM sys.extended_properties WHERE class=0 AND name=N'QuanLyXeDienSchemaVersion'))"; if($q.ExecuteScalar() -cne "$Server|$Database|QA04"){throw "Wrong SQL runtime server, catalog, or schema marker"}; $q.CommandText=$stmt
  $q.ExecuteScalar()
  }finally{$c.Dispose()}
 }
@@ -116,7 +130,7 @@ $null=Http $homeDetail 200
 $homeColor=[System.Net.WebUtility]::HtmlDecode((Match $homePage 'class="color-thumbnails"[^>]*>\s*<a href="([^"]+)"'))
 $homeVariant=Match $homeColor '[?&]maBienThe=(\d+)'
 $colorDetail=Http $homeColor 200
-$colorInput=Match $colorDetail ('(<input\b[^>]*name="maBienThe"[^>]*value="'+$homeVariant+'"[^>]*>)')
+$colorInput=Match $colorDetail ('(<input\b[^>]*type="radio"[^>]*name="maBienThe"[^>]*value="'+$homeVariant+'"[^>]*>)')
 if($colorInput -notmatch 'checked="checked"'){throw 'Detail did not preselect homepage color'}
 $expectedColorImage=(Sql "SELECT TOP (1) DuongDan FROM dbo.AnhXe WHERE MaBienThe=$homeVariant ORDER BY AnhChinh DESC,ThuTu,MaAnh") -replace '^~',''
 if(!$expectedColorImage -or (Match $colorInput 'data-image-url="([^"]+)"') -cne $expectedColorImage){throw 'Wrong variant image'}
@@ -126,7 +140,7 @@ if($offer.Count -ne 4){throw 'Missing QA promotional price'}
 $culture=[Globalization.CultureInfo]::GetCultureInfo('vi-VN')
 $expiry=[datetime]::ParseExact($offer[3],'yyyy-MM-dd HH:mm',[Globalization.CultureInfo]::InvariantCulture).ToString('HH:mm dd/MM/yyyy',$culture)
 foreach($page in $homePage,$colorDetail) {
- $decoded=[Net.WebUtility]::HtmlDecode($page)
+ $decoded=[Net.WebUtility]::HtmlDecode($page).Replace(' · ', ' ')
  foreach($expected in ([decimal]$offer[0]).ToString('N0',$culture),([decimal]$offer[1]).ToString('N0',$culture),$offer[2],$expiry) {
   if(!$decoded.Contains($expected)){throw "Missing offer value: $expected"}
  }
@@ -135,7 +149,7 @@ $fallback=Sql "SELECT TOP (1) CONCAT(x.Slug,'|',b.MaBienThe,'|',a.DuongDan) FROM
 $fallbackSlug,$fallbackVariant,$fallbackImage=$fallback -split '\|'
 if(!$fallbackImage){throw 'Missing QA fallback fixture'}
 $fallbackDetail=Http "/Xe/${fallbackSlug}?maBienThe=$fallbackVariant" 200
-$fallbackInput=Match $fallbackDetail ('(<input\b[^>]*name="maBienThe"[^>]*value="'+$fallbackVariant+'"[^>]*>)')
+$fallbackInput=Match $fallbackDetail ('(<input\b[^>]*type="radio"[^>]*name="maBienThe"[^>]*value="'+$fallbackVariant+'"[^>]*>)')
 if($fallbackInput -notmatch 'checked="checked"' -or (Match $fallbackInput 'data-image-url="([^"]+)"') -cne ($fallbackImage -replace '^~','')){throw 'Wrong fallback variant image or selection'}
 $null=Http ($fallbackImage -replace '^~','') 200
 'PASS HTTP homepage detail links, color preselection, exact and fallback images, and SQL promotional values'
@@ -147,7 +161,7 @@ $detail=Http "/Xe/$slug" 200
 if($detail -notmatch ('name="maBienThe" value="'+$variant+'"')){throw 'Missing color option'}
 $image=(Sql "SELECT TOP(1) a.DuongDan FROM dbo.AnhXe a JOIN dbo.BienTheXe b ON b.MaXe=a.MaXe WHERE b.MaBienThe=$variant ORDER BY a.AnhChinh DESC,a.ThuTu") -replace '^~',''
 $null=Http $image 200
-$null=Post '/Bai1/Them' 302 $detail @{maBienThe=$variant;soLuong=1}
+$null=Post '/Bai1/Them' 302 $detail @{maBienThe=$variant;maChiNhanh=$branch;soLuong=1}
 $cart=Http '/Bai1/GioHang' 200
 $null=Post '/Bai1/Sua' 302 $cart @{maBienThe=$variant;soLuong=2}
 $checkout=Http '/Bai1/DatHang' 200
@@ -173,6 +187,9 @@ foreach($i in 1,2){
  $null=Post '/Bai1/BanGiao' 302 $order @{id=$id;maChiTietDon=$line;soThuTu=$i;soKhung="QA$tag-$i"}
 }
 $adminJar=Account 'QuanTriVien' 'NULL'
+$order=Http "/Bai1/ChiTiet/$id" 200
+$null=Post '/Bai1/XacNhanBanGiao' 302 $order @{id=$id}
+if((Sql "SELECT COUNT(*) FROM dbo.XeBanGiao WHERE MaChiTietDon=$line AND TrangThai='DaBanGiao'") -ne 2){throw 'Handover confirmation failed'}
 $order=Http "/Bai1/ChiTiet/$id" 200
 $null=Post '/Bai1/TrangThai' 302 $order @{id=$id;trangThaiMoi='HoanTat'}
 $null=Http '/Bai1/DoanhThu?theoThang=true' 200
@@ -205,7 +222,9 @@ try {
 } finally {$bitmap.Dispose()}
 Copy-Item -LiteralPath (Join-Path $site 'Content/Img/viper-den.jpg') -Destination $webpFixture
 try {
- $null = Post "/AdminXe/Edit/$seedVehicleId" 302 $seedPage @{TenXe='MOTIO';MaLoaiXe=$seedCategory;ThuongHieu='VinFast';GiaNiemYet=$seedPrice;MoTa=$seedDescription;HoatDong='true'} $uploadFixture
+ $seedForm=VariantFields $seedPage
+ $seedForm.TenXe='MOTIO';$seedForm.MaLoaiXe=$seedCategory;$seedForm.ThuongHieu='VinFast';$seedForm.GiaNiemYet=$seedPrice;$seedForm.MoTa=$seedDescription;$seedForm.HoatDong='true'
+ $null = Post "/AdminXe/Edit/$seedVehicleId" 302 $seedPage $seedForm $uploadFixture
  if(!(Test-Path -LiteralPath $seedFile) -or (Get-FileHash -LiteralPath $seedFile).Hash -cne $seedHash){throw 'Replacing the sole seed reference changed or removed the seed file'}
 }
 finally {
@@ -224,6 +243,14 @@ $null = Post "/LoaiXe/Edit/$categoryId" 302 (Http "/LoaiXe/Edit/$categoryId" 200
 if ((Sql "SELECT TenLoaiXe FROM dbo.LoaiXe WHERE MaLoaiXe=$categoryId") -cne $category.TenLoaiXe) { throw 'Category edit missing' }
 
 $vehicle = @{TenXe="QA vehicle $tag"; MaLoaiXe=$categoryId; ThuongHieu='QA'; GiaNiemYet='1000000'; HoatDong='true'}
+$activeBranches = (Sql "SELECT STUFF((SELECT ','+CONVERT(varchar(11),MaChiNhanh) FROM dbo.ChiNhanh WHERE HoatDong=1 ORDER BY MaChiNhanh FOR XML PATH('')),1,1,'')") -split ','
+if (!$activeBranches.Count -or !$activeBranches[0]) { throw 'No active branch available for vehicle variant test' }
+$variantName = "QA color $tag"
+$vehicle['Variants[0].TenMau'] = $variantName
+for ($branchIndex=0; $branchIndex -lt $activeBranches.Count; $branchIndex++) {
+ $vehicle["Variants[0].Stocks[$branchIndex].MaChiNhanh"] = $activeBranches[$branchIndex]
+ $vehicle["Variants[0].Stocks[$branchIndex].SoLuongTon"] = if($branchIndex -eq 0){'1'}else{'0'}
+}
 $badImage = Join-Path $work 'not-an-image.jpg'
 [IO.File]::WriteAllText($badImage, 'QA invalid image')
 $largeImage = Join-Path $work 'oversize.png'
@@ -236,9 +263,14 @@ foreach($invalidImage in $badImage,$largeImage,$unsupportedImage){
  $null = Post '/AdminXe/Create' 200 (Http '/AdminXe/Create' 200) $vehicle $invalidImage
  if((Sql "SELECT COUNT(*) FROM dbo.Xe WHERE TenXe='QA vehicle $tag'") -ne 0){throw 'Invalid upload created a vehicle'}
 }
-$null = Post '/AdminXe/Create' 302 (Http '/AdminXe/Create' 200) $vehicle $uploadFixture
+$null = Post '/AdminXe/Create' 302 (Http '/AdminXe/Create' 200) $vehicle $uploadFixture @{ 'Variants[0].ImageFile'=$uploadFixture }
 $vehicleId = Sql "SELECT MaXe FROM dbo.Xe WHERE TenXe='QA vehicle $tag'"
 if (!$vehicleId) { throw 'Vehicle not created' }
+$variantId = Sql "SELECT MaBienThe FROM dbo.BienTheXe b JOIN dbo.MauSac m ON m.MaMau=b.MaMau WHERE b.MaXe=$vehicleId AND m.TenMau='$variantName'"
+if (!$variantId -or (Sql "SELECT COUNT(*) FROM dbo.TonKho WHERE MaBienThe=$variantId") -ne $activeBranches.Count -or
+    (Sql "SELECT SoLuongTon FROM dbo.TonKho WHERE MaBienThe=$variantId AND MaChiNhanh=$($activeBranches[0])") -ne 1) { throw 'Vehicle color or branch inventory was not created' }
+$variantFirstUpload = Sql "SELECT DuongDan FROM dbo.AnhXe WHERE MaXe=$vehicleId AND MaBienThe=$variantId"
+if($variantFirstUpload -cnotmatch '^~/Content/Uploads/Xe/[a-f0-9]{32}\.png$'){throw 'Color image was not saved against the selected color'}
 $firstUpload = Sql "SELECT DuongDan FROM dbo.AnhXe WHERE MaXe=$vehicleId AND AnhChinh=1"
 if($firstUpload -cnotmatch '^~/Content/Uploads/Xe/[a-f0-9]{32}\.png$'){throw 'Upload path is outside the managed directory'}
 $uploadSlug = Sql "SELECT Slug FROM dbo.Xe WHERE MaXe=$vehicleId"
@@ -246,9 +278,15 @@ $uploadUrl = $firstUpload.Substring(1)
 $null = Http $uploadUrl 200
 if(!(Http "/Xe/$uploadSlug" 200).Contains($uploadUrl)){throw 'Uploaded image missing from vehicle detail'}
 $vehicle.GiaNiemYet='1200000'
-$null = Post "/AdminXe/Edit/$vehicleId" 302 (Http "/AdminXe/Edit/$vehicleId" 200) $vehicle $webpFixture
+$vehicle['Variants[0].MaBienThe'] = $variantId
+$vehicle['Variants[0].Stocks[0].SoLuongTon'] = '2'
+$null = Post "/AdminXe/Edit/$vehicleId" 302 (Http "/AdminXe/Edit/$vehicleId" 200) $vehicle $webpFixture @{ 'Variants[0].ImageFile'=$webpFixture }
 $secondUpload = Sql "SELECT DuongDan FROM dbo.AnhXe WHERE MaXe=$vehicleId AND AnhChinh=1"
 if($secondUpload -cnotmatch '^~/Content/Uploads/Xe/[a-f0-9]{32}\.webp$'){throw 'Replacement image path is invalid'}
+$variantSecondUpload = Sql "SELECT DuongDan FROM dbo.AnhXe WHERE MaXe=$vehicleId AND MaBienThe=$variantId"
+if($variantSecondUpload -cnotmatch '^~/Content/Uploads/Xe/[a-f0-9]{32}\.webp$' -or
+   (Sql "SELECT SoLuongTon FROM dbo.TonKho WHERE MaBienThe=$variantId AND MaChiNhanh=$($activeBranches[0])") -ne 2) { throw 'Color image or branch inventory edit was not saved' }
+$null = Http ($variantFirstUpload.Substring(1)) 404
 $null = Http $uploadUrl 404
 $null = Http ($secondUpload.Substring(1)) 200
 Assert-TestDatabase
@@ -276,6 +314,7 @@ if ((Sql "SELECT COUNT(*) FROM dbo.KhuyenMai WHERE MaKhuyenMai=$promotionId") -n
 $null = Post "/AdminXe/Delete/$vehicleId" 302 (Http "/AdminXe/Delete/$vehicleId" 200) @{}
 if ((Sql "SELECT COUNT(*) FROM dbo.Xe WHERE MaXe=$vehicleId") -ne 0) { throw 'Vehicle delete failed' }
 $null = Http ($secondUpload.Substring(1)) 404
+$null = Http ($variantSecondUpload.Substring(1)) 404
 $null = Http ($lastUpload.Substring(1)) 404
 'PASS invalid type, signature and size blocked; upload, replacement and final deletion honor references'
 $null = Post "/LoaiXe/Delete/$categoryId" 302 (Http "/LoaiXe/Delete/$categoryId" 200) @{}

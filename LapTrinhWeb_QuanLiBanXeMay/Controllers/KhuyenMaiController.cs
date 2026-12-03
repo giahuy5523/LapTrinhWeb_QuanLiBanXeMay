@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Data.Entity.Infrastructure;
+using System.Data.SqlClient;
 using System.Web.Mvc;
 using LapTrinhWeb_QuanLiBanXeMay.Filters;
 using LapTrinhWeb_QuanLiBanXeMay.Models;
@@ -66,7 +68,16 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
                 KetThuc = VietnamToUtc(model.KetThuc),
                 HoatDong = model.HoatDong
             });
-            db.SaveChanges();
+            try
+            {
+                db.SaveChanges();
+            }
+            catch (DbUpdateException ex)
+            {
+                if (!IsPromotionOverlapError(ex)) throw;
+                ModelState.AddModelError("KetThuc", "Khuyến mãi đang hoạt động của xe này bị trùng khoảng thời gian. Vui lòng chọn khoảng thời gian khác.");
+                return View("Form", PrepareForm(model));
+            }
             TempData["Success"] = "Đã thêm khuyến mãi.";
             return RedirectToAction("Index");
         }
@@ -105,7 +116,16 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
             promotion.BatDau = VietnamToUtc(model.BatDau);
             promotion.KetThuc = VietnamToUtc(model.KetThuc);
             promotion.HoatDong = model.HoatDong;
-            db.SaveChanges();
+            try
+            {
+                db.SaveChanges();
+            }
+            catch (DbUpdateException ex)
+            {
+                if (!IsPromotionOverlapError(ex)) throw;
+                ModelState.AddModelError("KetThuc", "Khuyến mãi đang hoạt động của xe này bị trùng khoảng thời gian. Vui lòng chọn khoảng thời gian khác.");
+                return View("Form", PrepareForm(model));
+            }
             TempData["Success"] = "Đã cập nhật khuyến mãi.";
             return RedirectToAction("Index");
         }
@@ -180,6 +200,29 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Controllers
 
             if (model.KetThuc <= model.BatDau)
                 ModelState.AddModelError("KetThuc", "Thời điểm kết thúc phải sau thời điểm bắt đầu.");
+
+            if (model.HoatDong && model.MaXe.HasValue && model.KetThuc > model.BatDau)
+            {
+                DateTime startUtc = VietnamToUtc(model.BatDau);
+                DateTime endUtc = VietnamToUtc(model.KetThuc);
+                bool hasCurrentPromotion = current != null;
+                int currentPromotionId = hasCurrentPromotion ? current.MaKhuyenMai : 0;
+                if (db.KhuyenMai.Any(x => x.HoatDong && x.MaXe == model.MaXe.Value &&
+                    (!hasCurrentPromotion || x.MaKhuyenMai != currentPromotionId) &&
+                    x.BatDau < endUtc && startUtc < x.KetThuc))
+                    ModelState.AddModelError("KetThuc", "Khuyến mãi đang hoạt động của xe này bị trùng khoảng thời gian. Vui lòng chọn khoảng thời gian khác.");
+            }
+        }
+
+        private static bool IsPromotionOverlapError(DbUpdateException exception)
+        {
+            for (Exception current = exception; current != null; current = current.InnerException)
+            {
+                var sqlException = current as SqlException;
+                if (sqlException != null && sqlException.Errors.Cast<SqlError>().Any(error => error.Number == 50010))
+                    return true;
+            }
+            return false;
         }
 
         private static bool TryParseDiscountValue(string input, out decimal value)

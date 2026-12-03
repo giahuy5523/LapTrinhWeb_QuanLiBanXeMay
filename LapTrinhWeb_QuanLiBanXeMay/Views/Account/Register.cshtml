@@ -2,46 +2,35 @@
 @{
     ViewBag.Title = "Đăng ký";
 }
-<section class="auth-layout auth-layout-register" aria-labelledby="register-heading">
-    <div class="auth-visual auth-visual-register">
-        <span class="auth-brand-mark">V</span>
-        <p class="auth-visual-kicker">VINFAST · GIẢI PHÁP VIỆT</p>
-        <h1>Đồng hành cùng bạn<br />trên mọi hành trình</h1>
-        <p>Tạo tài khoản để lưu thông tin và theo dõi đơn xe của bạn.</p>
-        <a href="@Url.Action("Search", "Bai1")">Tìm chiếc xe của bạn <span aria-hidden="true">→</span></a>
-    </div>
+<section class="auth-layout auth-layout-compact auth-layout-register" aria-labelledby="register-heading">
     <div class="auth-card">
-        <div class="auth-card-heading"><span class="auth-heading-icon" aria-hidden="true">＋</span><div><p>Bắt đầu hành trình mới</p><h2 id="register-heading">Tạo tài khoản</h2></div></div>
+        <h1 id="register-heading">Tạo tài khoản</h1>
         @using (Html.BeginRouteForm("AuthAccount", new { action = "Register" }, FormMethod.Post, new { @class = "auth-form" }))
         {
             @Html.AntiForgeryToken()
             @Html.Hidden("returnUrl", ViewBag.ReturnUrl as string)
             @Html.ValidationSummary(true, "", new { @class = "auth-validation-summary" })
             <div class="auth-field">
-                @Html.LabelFor(m => m.HoTen)
-                <span class="auth-field-icon" aria-hidden="true">♙</span>
+                @Html.LabelFor(m => m.HoTen, "Họ và tên")
                 @Html.TextBoxFor(m => m.HoTen, new { autocomplete = "name", placeholder = "Họ và tên", required = "required" })
                 @Html.ValidationMessageFor(m => m.HoTen)
             </div>
             <div class="auth-field">
                 @Html.LabelFor(m => m.Email)
-                <span class="auth-field-icon" aria-hidden="true">✉</span>
                 @Html.TextBoxFor(m => m.Email, new { type = "email", autocomplete = "email", placeholder = "name@example.com", required = "required" })
                 @Html.ValidationMessageFor(m => m.Email)
             </div>
             <div class="auth-field">
-                @Html.LabelFor(m => m.MatKhau)
-                <span class="auth-field-icon" aria-hidden="true">♙</span>
-                @Html.PasswordFor(m => m.MatKhau, new { autocomplete = "new-password", placeholder = "Tạo mật khẩu", minlength = "6", required = "required" })
+                @Html.LabelFor(m => m.MatKhau, "Mật khẩu")
+                @Html.PasswordFor(m => m.MatKhau, new { autocomplete = "new-password", minlength = "6", placeholder = "Tạo mật khẩu", required = "required" })
                 @Html.ValidationMessageFor(m => m.MatKhau)
             </div>
             <div class="auth-field">
-                @Html.LabelFor(m => m.NhapLaiMatKhau)
-                <span class="auth-field-icon" aria-hidden="true">♙</span>
-                @Html.PasswordFor(m => m.NhapLaiMatKhau, new { autocomplete = "new-password", placeholder = "Nhập lại mật khẩu", minlength = "6", required = "required" })
+                @Html.LabelFor(m => m.NhapLaiMatKhau, "Nhập lại mật khẩu")
+                @Html.PasswordFor(m => m.NhapLaiMatKhau, new { autocomplete = "new-password", minlength = "6", placeholder = "Nhập lại mật khẩu", required = "required" })
                 @Html.ValidationMessageFor(m => m.NhapLaiMatKhau)
             </div>
-            <button class="auth-submit" type="submit">Đăng ký <span aria-hidden="true">→</span></button>
+            <button class="auth-submit" type="submit">Đăng ký</button>
         }
         <p class="auth-switch">Đã có tài khoản? <a href="@Url.RouteUrl("AuthAccount", new { action = "Login", returnUrl = ViewBag.ReturnUrl as string })">Đăng nhập</a></p>
     </div>

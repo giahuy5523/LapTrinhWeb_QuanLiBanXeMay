@@ -54,14 +54,22 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public string TenKhuyenMai { get; set; }
         public DateTime? KetThucKhuyenMai { get; set; }
         public int? MaBienTheDaChon { get; set; }
-        public int? MaChiNhanhDaChon { get; set; }
+        public string TenChiNhanhTonKho { get; set; }
+        public int? MaChiNhanh { get; set; }
+        public int? MaChiNhanhGioHang { get; set; }
+        public string TenChiNhanhGioHang { get; set; }
         public List<ChiNhanh> ChiNhanh { get; set; }
+        public bool YeuCauXacNhanDoiChiNhanh { get; set; }
+        public string ThongBaoChiNhanh { get; set; }
+        public string ThongBaoBienThe { get; set; }
         public List<VehicleColorOption> MauSac { get; set; }
         public List<RelatedVehicle> XeLienQuan { get; set; }
     }
     public class VehicleColorOption
     {
         public int MaBienThe { get; set; }
+        public int? KhaDung { get; set; }
+        public bool CoBanGhiTonKho { get; set; }
         public string TenMau { get; set; }
         public string MaHex { get; set; }
         public string HinhAnh { get; set; }
@@ -78,6 +86,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
     }
     public class CartLine
     {
+        public string HinhAnh { get; set; }
         public int MaXe { get; set; }
         public int MaBienThe { get; set; }
         public string TenXe { get; set; }
@@ -115,12 +124,22 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public string Nonce { get; set; }
         public bool XacNhan { get; set; }
     }
+    public sealed class OrderListPage
+    {
+        public List<DonHang> Orders { get; set; }
+        public Dictionary<int, string> PaymentStates { get; set; }
+        public DateTime? NowUtc { get; set; }
+        public DateTime? WarningCutoffUtc { get; set; }
+        public int WarningHours { get; set; }
+        public bool PendingWarningOnly { get; set; }
+    }
+
     public class OrderPage
     {
         public DonHang Don { get; set; }
         public List<ChiTietDonHang> Lines { get; set; }
         public List<LichSuDonHang> History { get; set; }
-        public List<XeBanGiao> Vehicles { get; set; }
+        public List<HandoverVehicle> Vehicles { get; set; }
         public ThanhToan Payment { get; set; }
         public bool Staff { get; set; }
         public string[] NextStates { get; set; }
@@ -143,23 +162,41 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public decimal PhiGiaoHang { get; set; }
         public decimal TongThu { get; set; }
     }
+    public sealed class HandoverVehicle
+    {
+        public int MaChiTietDon { get; set; }
+        public int SoThuTu { get; set; }
+        public string SoKhung { get; set; }
+        public string SoMay { get; set; }
+        public string TrangThai { get; set; }
+        public DateTime? NgayBanGiao { get; set; }
+        public byte[] PhienBan { get; set; }
+    }
+
     public static class OrderRules
     {
+        public static bool CanConfirmHandover(DonHang order)
+        {
+            return (order.HinhThucNhan == "TaiCuaHang" && order.TrangThai == "DaXacNhan") ||
+                (order.HinhThucNhan == "GiaoTanNoi" && order.TrangThai == "DangGiao");
+        }
+
         public static bool CanPay(DonHang order, ThanhToan payment)
         {
             return payment != null && payment.TrangThai == "ChuaThanhToan" &&
                 (order.TrangThai == "ChoXacNhan" || order.TrangThai == "DaXacNhan" || order.TrangThai == "DangGiao");
         }
 
-        public static bool CanComplete(ThanhToan payment, IEnumerable<ChiTietDonHang> lines, IEnumerable<XeBanGiao> vehicles)
+        public static bool CanComplete(ThanhToan payment, IEnumerable<ChiTietDonHang> lines, IEnumerable<HandoverVehicle> vehicles)
         {
             if (payment == null || payment.TrangThai != "ThanhCong" || lines == null || vehicles == null) return false;
             var orderLines = lines.ToList();
             if (!orderLines.Any()) return false;
-            var handoverCounts = vehicles.GroupBy(vehicle => vehicle.MaChiTietDon)
+            var handedOverCounts = vehicles.Where(vehicle => vehicle.TrangThai == "DaBanGiao")
+                .GroupBy(vehicle => vehicle.MaChiTietDon)
                 .ToDictionary(group => group.Key, group => group.Count());
-            return orderLines.All(line => handoverCounts.ContainsKey(line.MaChiTietDon) &&
-                handoverCounts[line.MaChiTietDon] == line.SoLuong);
+            return orderLines.All(line => handedOverCounts.ContainsKey(line.MaChiTietDon) &&
+                handedOverCounts[line.MaChiTietDon] == line.SoLuong);
         }
 
         public static readonly string[] States = { "ChoXacNhan", "DaXacNhan", "DangGiao", "HoanTat", "DaHuy" };
@@ -185,6 +222,11 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
             }
             if (order.TrangThai == "DangGiao" && canComplete) return new[] { "HoanTat" };
             return new string[0];
+        }
+
+        public static string[] Next(DonHang order, bool staff)
+        {
+            return Next(order, staff, false);
         }
     }
 }

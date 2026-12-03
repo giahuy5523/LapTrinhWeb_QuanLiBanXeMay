@@ -18,8 +18,8 @@
     <style>
         :root {
             --admin-sidebar: #172235;
-            --admin-sidebar-muted: #aab6c8;
-            --admin-accent: #0d6efd;
+            --admin-sidebar-muted: #e1e9f3;
+            --admin-accent: #ffcc00;
             --admin-bg: #f4f6f9;
         }
         html, body { min-height: 100%; }
@@ -28,15 +28,16 @@
         .admin-sidebar {
             --bs-offcanvas-width: 260px;
             width: 260px;
-            background: var(--admin-sidebar);
+            --bs-offcanvas-bg: var(--admin-sidebar);
+            background-color: var(--admin-sidebar) !important;
             color: #fff;
         }
         .admin-brand { display: block; padding: 1.35rem 1.4rem; color: #fff; font-size: 1.1rem; font-weight: 700; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.1); }
         .admin-brand small { display: block; margin-top: .2rem; color: var(--admin-sidebar-muted); font-size: .75rem; font-weight: 400; }
         .admin-nav { padding: 1rem .75rem; }
         .admin-nav .nav-link { display: flex; align-items: center; gap: .7rem; margin: .2rem 0; padding: .75rem .85rem; border-radius: .55rem; color: var(--admin-sidebar-muted); text-decoration: none; }
-        .admin-nav .nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }
-        .admin-nav .nav-link.active { background: var(--admin-accent); color: #fff; }
+        .admin-nav .nav-link:hover, .admin-nav .nav-link:focus-visible { background: rgba(255,255,255,.08); color: #fff; }
+        .admin-nav .nav-link.active { background: var(--admin-accent); color: #172235; font-weight: 700; }
         .admin-nav .nav-icon { width: 1.25rem; text-align: center; }
         .admin-main { min-width: 0; }
         .admin-header { min-height: 68px; background: #fff; border-bottom: 1px solid #e5e9f0; }
@@ -55,7 +56,7 @@
         .admin-header { position: relative; z-index: 1; }
         .admin-content { color: #263247; }
         @@media (min-width: 992px) {
-            .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 1030; }
+            .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 1030; overflow-y: auto; }
             .admin-main { margin-left: 260px; }
         }
     </style>
@@ -77,6 +78,7 @@
                 <a class="nav-link @activeClass("LoaiXe")" href="@Url.Action("Index", "LoaiXe")"><span class="nav-icon" aria-hidden="true">◫</span> Quản lý loại xe</a>
                 <a class="nav-link @activeClass("KhuyenMai")" href="@Url.Action("Index", "KhuyenMai")"><span class="nav-icon" aria-hidden="true">％</span> Quản lý khuyến mãi</a>
                 <a class="nav-link @activeClass("Bai1")" href="@Url.Action("DonHang", "Bai1")"><span class="nav-icon" aria-hidden="true">▤</span> Quản lý đơn hàng</a>
+                <a class="nav-link" href="@Url.Action("DoanhThu", "Bai1")"><span class="nav-icon" aria-hidden="true">▥</span> Thống kê doanh thu</a>
             </nav>
         </aside>
 

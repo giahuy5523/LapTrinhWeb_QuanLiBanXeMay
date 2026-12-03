@@ -17,6 +17,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay
                 name: "VehicleSlug",
                 url: "Xe/{slug}",
                 defaults: new { controller = "Bai1", action = "ChiTietXe" },
+                constraints: new { slug = @"(?i)^(?!index$)[^/]+$" },
                 namespaces: new[] { "LapTrinhWeb_QuanLiBanXeMay.Controllers" }
             );
 
