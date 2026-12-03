@@ -54,12 +54,22 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public string TenKhuyenMai { get; set; }
         public DateTime? KetThucKhuyenMai { get; set; }
         public int? MaBienTheDaChon { get; set; }
+        public string TenChiNhanhTonKho { get; set; }
+        public int? MaChiNhanh { get; set; }
+        public int? MaChiNhanhGioHang { get; set; }
+        public string TenChiNhanhGioHang { get; set; }
+        public List<ChiNhanh> ChiNhanh { get; set; }
+        public bool YeuCauXacNhanDoiChiNhanh { get; set; }
+        public string ThongBaoChiNhanh { get; set; }
+        public string ThongBaoBienThe { get; set; }
         public List<VehicleColorOption> MauSac { get; set; }
         public List<RelatedVehicle> XeLienQuan { get; set; }
     }
     public class VehicleColorOption
     {
         public int MaBienThe { get; set; }
+        public int? KhaDung { get; set; }
+        public bool CoBanGhiTonKho { get; set; }
         public string TenMau { get; set; }
         public string MaHex { get; set; }
         public string HinhAnh { get; set; }
@@ -75,6 +85,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
     }
     public class CartLine
     {
+        public string HinhAnh { get; set; }
         public int MaXe { get; set; }
         public int MaBienThe { get; set; }
         public string TenXe { get; set; }
@@ -112,12 +123,22 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public string Nonce { get; set; }
         public bool XacNhan { get; set; }
     }
+    public sealed class OrderListPage
+    {
+        public List<DonHang> Orders { get; set; }
+        public Dictionary<int, string> PaymentStates { get; set; }
+        public DateTime? NowUtc { get; set; }
+        public DateTime? WarningCutoffUtc { get; set; }
+        public int WarningHours { get; set; }
+        public bool PendingWarningOnly { get; set; }
+    }
+
     public class OrderPage
     {
         public DonHang Don { get; set; }
         public List<ChiTietDonHang> Lines { get; set; }
         public List<LichSuDonHang> History { get; set; }
-        public List<XeBanGiao> Vehicles { get; set; }
+        public List<HandoverVehicle> Vehicles { get; set; }
         public ThanhToan Payment { get; set; }
         public bool Staff { get; set; }
     }
@@ -139,8 +160,25 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
         public decimal PhiGiaoHang { get; set; }
         public decimal TongThu { get; set; }
     }
+    public sealed class HandoverVehicle
+    {
+        public int MaChiTietDon { get; set; }
+        public int SoThuTu { get; set; }
+        public string SoKhung { get; set; }
+        public string SoMay { get; set; }
+        public string TrangThai { get; set; }
+        public DateTime? NgayBanGiao { get; set; }
+        public byte[] PhienBan { get; set; }
+    }
+
     public static class OrderRules
     {
+        public static bool CanConfirmHandover(DonHang order)
+        {
+            return (order.HinhThucNhan == "TaiCuaHang" && order.TrangThai == "DaXacNhan") ||
+                (order.HinhThucNhan == "GiaoTanNoi" && order.TrangThai == "DangGiao");
+        }
+
         public static bool CanPay(DonHang order, ThanhToan payment)
         {
             return payment != null && payment.TrangThai == "ChuaThanhToan" &&

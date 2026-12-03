@@ -4,6 +4,13 @@
     ViewBag.Title = Model.TenXe;
     var selectedColor = Model.MauSac.FirstOrDefault(m => m.MaBienThe == Model.MaBienTheDaChon);
     var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var isCustomer = string.Equals(Convert.ToString(ViewBag.GiaHuyRole), "KhachHang", StringComparison.Ordinal);
+    var isAnonymous = ViewBag.GiaHuyRole == null;
+    var detailReturnUrl = Url.Action("ChiTietXe", "Bai1", new { id = Model.MaXe, maBienThe = Model.MaBienTheDaChon, maChiNhanh = Model.MaChiNhanh });
+    var loginUrl = Url.RouteUrl("AuthAccount", new { action = "Login", returnUrl = detailReturnUrl });
+    var discountPercent = Model.GiaNiemYet > 0 && Model.GiaBan < Model.GiaNiemYet
+        ? (int)Math.Round((Model.GiaNiemYet - Model.GiaBan) * 100m / Model.GiaNiemYet)
+        : 0;
     Func<string, string> imageUrl = path => string.IsNullOrWhiteSpace(path)
         ? Url.Content("~/Content/Reference/logo.png")
         : Url.Content(path.StartsWith("~/") ? path : "~/" + path.TrimStart('/'));
@@ -15,10 +22,10 @@
             <div class="product-main-photo"><img id="vehicle-main-image" class="img-fluid w-100 rounded-3 border" src="@imageUrl((selectedColor == null ? null : selectedColor.HinhAnh) ?? Model.AnhChinh)" alt="@Model.TenXe" data-vehicle-name="@Model.TenXe" /></div>
             @if (Model.MauSac != null && Model.MauSac.Any(m => !string.IsNullOrWhiteSpace(m.HinhAnh)))
             {
-                <div class="row row-cols-3 g-2 mt-2">
+                <div class="vehicle-gallery-strip">
                     @foreach (var color in Model.MauSac.Where(m => !string.IsNullOrWhiteSpace(m.HinhAnh)))
                     {
-                        <div class="col"><button type="button" class="vehicle-gallery-thumb border-0 bg-transparent p-0 w-100" data-ma-bien-the="@color.MaBienThe" aria-label="Xem @Model.TenXe màu @color.TenMau"><img class="img-fluid rounded border" src="@imageUrl(color.HinhAnh)" alt="@Model.TenXe - @color.TenMau" /></button></div>
+                        <button type="button" class="vehicle-gallery-thumb" aria-pressed="@(color.MaBienThe == Model.MaBienTheDaChon ? "true" : "false")" data-ma-bien-the="@color.MaBienThe" aria-label="Xem @Model.TenXe màu @color.TenMau"><img class="img-fluid rounded border" src="@imageUrl(color.HinhAnh)" alt="@Model.TenXe - @color.TenMau" /></button>
                     }
                 </div>
             }
@@ -27,34 +34,88 @@
         <div class="col-lg-6 product-detail-summary">
             <p class="text-secondary mb-1">@Model.ThuongHieu</p>
             <h1 class="h2 fw-bold">@Model.TenXe</h1>
-            <div class="d-flex flex-wrap align-items-baseline gap-3 my-3">
-                <span class="fs-3 fw-bold text-danger text-nowrap">@Model.GiaBan.ToString("N0", culture) ₫</span>
+            <div class="product-price-block my-3">
+                <div class="d-flex flex-wrap align-items-baseline gap-3">
+                    <span class="fs-3 fw-bold vehicle-sale-price text-nowrap">@Model.GiaBan.ToString("N0", culture) ₫</span>
+                    @if (Model.GiaBan < Model.GiaNiemYet)
+                    {
+                        <del class="text-secondary text-nowrap">@Model.GiaNiemYet.ToString("N0", culture) ₫</del>
+                        <span class="product-discount-badge">-@discountPercent%</span>
+                    }
+                </div>
                 @if (Model.GiaBan < Model.GiaNiemYet)
                 {
-                    <del class="text-secondary text-nowrap">@Model.GiaNiemYet.ToString("N0", culture) ₫</del>
-                    <span class="badge text-bg-danger">Khuyến mãi</span>
+                    <small class="text-secondary">Tiết kiệm @((Model.GiaNiemYet - Model.GiaBan).ToString("N0", culture)) ₫</small>
                 }
             </div>
 
-            @if (Model.GiaBan < Model.GiaNiemYet && Model.KetThucKhuyenMai.HasValue)
+            @if (Model.GiaBan < Model.GiaNiemYet)
             {
                 <div class="vehicle-promotion">
-                    <strong>@Model.TenKhuyenMai</strong>
-                    <div>Đến @Model.KetThucKhuyenMai.Value.AddHours(7).ToString("HH:mm dd/MM/yyyy", culture) (giờ Việt Nam)</div>
+                    <strong class="vehicle-promotion-name">@(string.IsNullOrWhiteSpace(Model.TenKhuyenMai) ? "Giảm giá trực tiếp cho sản phẩm" : Model.TenKhuyenMai)</strong>
+                    @if (Model.KetThucKhuyenMai.HasValue)
+                    {
+                        <div class="vehicle-promotion-date">Áp dụng đến @Model.KetThucKhuyenMai.Value.AddHours(7).ToString("HH:mm · dd/MM/yyyy", culture) (giờ Việt Nam)</div>
+                    }
                 </div>
             }
 
             <h2 class="h5 mt-4">Chọn màu xe</h2>
             @if (Model.MauSac != null && Model.MauSac.Any())
             {
-                using (Html.BeginForm("Them", "Bai1", FormMethod.Post, new { @class = "mt-3" }))
+                if (!string.IsNullOrWhiteSpace(Model.ThongBaoBienThe))
                 {
-                    @Html.AntiForgeryToken()
-                    <div class="d-flex flex-wrap gap-3" role="radiogroup" aria-label="Chọn màu xe">
+                    <div class="alert alert-warning" role="status">@Model.ThongBaoBienThe</div>
+                }
+
+                <section class="vehicle-stock-picker" aria-labelledby="branch-stock-heading">
+                    <h3 id="branch-stock-heading" class="h6">Tồn khả dụng theo chi nhánh</h3>
+                    @if (!string.IsNullOrWhiteSpace(Model.ThongBaoChiNhanh))
+                    {
+                        <p class="alert alert-warning" role="status">@Model.ThongBaoChiNhanh</p>
+                    }
+                    @using (Html.BeginForm("ChiTietXe", "Bai1", FormMethod.Get, new { @class = "vehicle-branch-form" }))
+                    {
+                        <input type="hidden" name="id" value="@Model.MaXe" />
+                        <input type="hidden" id="detail-branch-variant" name="maBienThe" value="@Model.MaBienTheDaChon" />
+                        <label class="form-label" for="detail-branch">Chọn chi nhánh</label>
+                        <div class="vehicle-branch-controls">
+                            <select class="form-select" id="detail-branch" name="maChiNhanh">
+                                <option value="">-- Chọn chi nhánh đang hoạt động --</option>
+                                @foreach (var branch in Model.ChiNhanh ?? new List<LapTrinhWeb_QuanLiBanXeMay.Models.ChiNhanh>())
+                                {
+                                    <option value="@branch.MaChiNhanh" selected="@(Model.MaChiNhanh == branch.MaChiNhanh)">@branch.TenChiNhanh</option>
+                                }
+                            </select>
+                            <button class="btn btn-outline-primary" type="submit">Xem tồn</button>
+                        </div>
+                    }
+                    @if (Model.MaChiNhanh.HasValue && !string.IsNullOrWhiteSpace(Model.TenChiNhanhTonKho))
+                    {
+                        <p class="small text-body-secondary mt-2 mb-0">Số xe khả dụng tại <strong>@Model.TenChiNhanhTonKho</strong>, theo từng màu. Thông tin tại thời điểm tải trang; hệ thống kiểm tra lại khi thêm vào giỏ.</p>
+                    }
+                    else if (Model.ChiNhanh == null || !Model.ChiNhanh.Any())
+                    {
+                        <p class="small text-danger mt-2">Hiện không có chi nhánh nào đang hoạt động.</p>
+                    }
+                    else
+                    {
+                        <p class="small text-body-secondary mt-2">Chọn chi nhánh để xem số xe có thể mua. Xem tồn không thay đổi giỏ hàng.</p>
+                    }
+                </section>
+
+                if (Model.YeuCauXacNhanDoiChiNhanh)
+                {
+                    <div class="alert alert-info mt-3" role="status">
+                        Giỏ hàng hiện ở <strong>@(Model.TenChiNhanhGioHang ?? "chi nhánh không còn hoạt động")</strong>. Khi thêm xe tại <strong>@Model.TenChiNhanhTonKho</strong>, ứng dụng sẽ kiểm tra tồn của toàn bộ giỏ trước khi đổi. Nếu có màu không đủ tồn, giỏ giữ nguyên ở chi nhánh hiện tại.
+                    </div>
+                }
+
+                <div class="d-flex flex-wrap gap-3 mt-3" role="radiogroup" aria-label="Chọn màu xe">
                     @foreach (var color in Model.MauSac)
                     {
-                        <label class="border rounded p-2 text-center" style="cursor:pointer;min-width:120px">
-                            <input type="radio" name="maBienThe" value="@color.MaBienThe" data-vehicle-color="true" data-image-url="@imageUrl(color.HinhAnh ?? Model.AnhChinh)" data-color-name="@color.TenMau" required="required" checked="@(color.MaBienThe == Model.MaBienTheDaChon)" />
+                        <label class="border rounded p-2 text-center vehicle-color-option" style="cursor:pointer;min-width:120px">
+                            <input type="radio" name="maBienThe" form="detail-add-cart" value="@color.MaBienThe" data-vehicle-color="true" data-image-url="@imageUrl(color.HinhAnh ?? Model.AnhChinh)" data-color-name="@color.TenMau" required="required" checked="@(color.MaBienThe == Model.MaBienTheDaChon)" />
                             @if (!string.IsNullOrWhiteSpace(color.HinhAnh))
                             {
                                 <img src="@imageUrl(color.HinhAnh)" alt="@color.TenMau" width="96" height="72" class="d-block mb-1" style="object-fit:contain" />
@@ -64,16 +125,53 @@
                                 <span class="d-block rounded-circle mx-auto mb-2 border" style="width:32px;height:32px;background-color:@color.MaHex"></span>
                             }
                             <span>@color.TenMau</span>
+                            @if (!Model.MaChiNhanh.HasValue)
+                            {
+                                <small class="d-block text-body-secondary">Chọn chi nhánh để xem tồn</small>
+                            }
+                            else if (!color.CoBanGhiTonKho)
+                            {
+                                <small class="d-block text-danger">Chưa có bản ghi tồn kho</small>
+                            }
+                            else if (color.KhaDung.GetValueOrDefault() == 0)
+                            {
+                                <small class="d-block text-danger">Hết hàng · 0 xe khả dụng</small>
+                            }
+                            else
+                            {
+                                <small class="d-block text-body-secondary">Khả dụng: @color.KhaDung xe</small>
+                            }
                         </label>
                     }
-                    </div>
-                    <div class="d-flex flex-wrap align-items-end gap-3 mt-3">
-                        <div>
-                            <label class="form-label" for="quantity">Số lượng</label>
-                            <input class="form-control" id="quantity" name="soLuong" type="number" min="1" max="2147483647" value="1" required="required" />
+                </div>
+                if (isCustomer)
+                {
+                    using (Html.BeginForm("Them", "Bai1", FormMethod.Post, new { id = "detail-add-cart", @class = "mt-3" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="maXe" value="@Model.MaXe" />
+                        <input type="hidden" name="maChiNhanh" value="@Model.MaChiNhanh" />
+                        <input type="hidden" name="xacNhanDoiChiNhanh" value="@Model.YeuCauXacNhanDoiChiNhanh.ToString().ToLowerInvariant()" />
+                        <div class="vehicle-purchase-actions">
+                            <div>
+                                <label class="form-label" for="quantity">Số lượng</label>
+                                <input class="form-control" id="quantity" name="soLuong" type="number" min="1" max="2147483647" value="1" required="required" />
+                            </div>
+                            <button class="btn btn-primary btn-lg" type="submit" disabled="@(!Model.MaChiNhanh.HasValue)">@(Model.YeuCauXacNhanDoiChiNhanh ? "Xác nhận đổi chi nhánh và thêm xe" : "Thêm vào giỏ hàng")</button>
                         </div>
-                        <button class="btn btn-primary btn-lg" type="submit">Thêm vào giỏ hàng</button>
-                    </div>
+                    }
+                }
+                else if (isAnonymous && Model.MaChiNhanh.HasValue)
+                {
+                    <p class="mt-3"><a id="detail-login-link" class="btn btn-primary" href="@loginUrl" data-detail-return-url="@detailReturnUrl">Đăng nhập để thêm xe vào giỏ</a></p>
+                }
+                else if (isAnonymous)
+                {
+                    <p class="mt-3 text-body-secondary">Chọn chi nhánh trước; sau đó đăng nhập để thêm xe vào giỏ.</p>
+                }
+                else
+                {
+                    <p class="mt-3 text-body-secondary">Chức năng thêm xe vào giỏ chỉ dành cho khách hàng.</p>
                 }
             }
             else
@@ -86,21 +184,23 @@
     </div>
 
 
-    <section class="mt-5 pt-4 border-top product-description">
-        <h2 class="h3 mb-4">Thông tin bổ sung</h2>
+    <section class="product-description">
+        <h2>Thông tin bổ sung</h2>
         @if (!string.IsNullOrWhiteSpace(Model.MoTa))
         {
-            <div class="mb-4"><h3 class="h5">Mô tả</h3><p class="text-body-secondary">@Model.MoTa</p></div>
+            <article class="product-info-card"><h3>Mô tả sản phẩm</h3><p>@Model.MoTa</p></article>
         }
-        <h3 class="h5">Thông số kỹ thuật</h3>
+        <article class="product-info-card">
+        <h3>Thông số kỹ thuật</h3>
         @if (string.IsNullOrWhiteSpace(Model.ThongSo))
         {
             <p class="text-body-secondary">Chưa có thông số kỹ thuật đã xác minh.</p>
         }
         else
         {
-            <div class="border rounded p-3 bg-white">@Html.Raw(HttpUtility.HtmlEncode(Model.ThongSo).Replace("\r\n", "<br />").Replace("\n", "<br />"))</div>
+            <div class="product-spec-content">@Html.Raw(HttpUtility.HtmlEncode(Model.ThongSo).Replace("\r\n", "<br />").Replace("\n", "<br />"))</div>
         }
+        </article>
     </section>
 
     @if (Model.XeLienQuan != null && Model.XeLienQuan.Any())

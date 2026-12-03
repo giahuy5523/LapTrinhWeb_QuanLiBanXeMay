@@ -1,8 +1,98 @@
-@model System.Collections.Generic.List<LapTrinhWeb_QuanLiBanXeMay.Models.DonHang>
+@model LapTrinhWeb_QuanLiBanXeMay.Models.OrderListPage
 @using LapTrinhWeb_QuanLiBanXeMay.Models
-@{Layout="~/Views/Shared/_LayoutBai1.cshtml"; ViewBag.Title="Đơn hàng";}
-<h1>@(ViewBag.Staff ? "Quản lý đơn hàng" : "Đơn hàng của tôi")</h1><section class="panel">
-@using(Html.BeginForm("DonHang","Bai1",FormMethod.Get)){<div class="actions"><div><label for="order">Mã đơn</label><input id="order" class="form-control" name="maDonHang" type="number" min="1" value="@ViewBag.Order" /></div><div><label for="state">Trạng thái</label><select id="state" class="form-select" name="trangThai"><option value="">Tất cả</option>@foreach(var state in OrderRules.States){<option value="@state" selected="@(state==(string)ViewBag.State)">@OrderRules.Label(state)</option>}</select></div><button class="btn btn-primary">Lọc đơn hàng</button></div>}
-@if(!Model.Any()){<p class="mt-3">Không có đơn phù hợp.</p>}else{<div class="table-responsive mt-3"><table class="table"><thead><tr><th>Mã đơn</th><th>Ngày đặt (VN)</th><th>Người nhận</th><th>Chi nhánh</th><th>Trạng thái</th><th class="money">Tổng tiền</th></tr></thead><tbody>@foreach(var d in Model){<tr><td><a href="@Url.Action("ChiTiet",new{id=d.MaDonHang})">#@d.MaDonHang</a></td><td>@d.NgayDat.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td><td>@d.TenNguoiNhan</td><td>@d.MaChiNhanh</td><td>@OrderRules.Label(d.TrangThai)</td><td class="money">@((d.TongThanhToan??0).ToString("N0")) đ</td></tr>}</tbody></table></div>}
-<div class="actions">@if(ViewBag.Page>1){<a href="@Url.Action("DonHang",new{page=ViewBag.Page-1,trangThai=ViewBag.State,maDonHang=ViewBag.Order})">Trang trước</a>}<span>Trang @ViewBag.Page / @Math.Max(1,(int)ViewBag.Pages)</span>@if(ViewBag.Page<ViewBag.Pages){<a href="@Url.Action("DonHang",new{page=ViewBag.Page+1,trangThai=ViewBag.State,maDonHang=ViewBag.Order})">Trang sau</a>}</div></section>
+@{
+    Layout = "~/Views/Shared/_LayoutBai1.cshtml";
+    ViewBag.Title = "Đơn hàng";
+    bool staff = ViewBag.Staff;
+    var visibleCount = Model.Orders == null ? 0 : Model.Orders.Count;
+    var visibleGroups = Model.Orders == null
+        ? new List<System.Linq.IGrouping<string, LapTrinhWeb_QuanLiBanXeMay.Models.DonHang>>()
+        : Model.Orders.GroupBy(x => x.TrangThai).ToList();
+}
+<div class="purchase-page role-orders order-list-page">
+    <header class="order-list-heading">
+        <div>
+            <p class="order-eyebrow">@(staff ? "KHU VỰC NHÂN VIÊN" : "TÀI KHOẢN KHÁCH HÀNG")</p>
+            <h1>@(staff ? "Quản lý đơn hàng" : "Đơn hàng của tôi")</h1>
+            <p class="order-list-intro">@(staff ? "Theo dõi trạng thái, thanh toán và tiến độ xử lý đơn tại phạm vi được phân quyền." : "Theo dõi trạng thái và thông tin các đơn hàng của bạn.")</p>
+        </div>
+        <div class="order-page-count" aria-label="Số đơn trên trang hiện tại">
+            <strong>@visibleCount</strong><span>đơn trên trang này</span>
+        </div>
+    </header>
 
+    @if (staff && Model.WarningCutoffUtc.HasValue)
+    {
+        <a class="order-warning-link @(Model.PendingWarningOnly ? "is-selected" : "")" href="@Url.Action("DonHang", new { choXacNhanQuaHan = true, trangThai = ViewBag.State, maDonHang = ViewBag.Order })">
+            <span class="order-warning-icon" aria-hidden="true">!</span>
+            <span><strong>Đơn cần chú ý</strong><small>Lọc đơn chờ xác nhận quá @Model.WarningHours giờ</small></span>
+            <span class="order-warning-arrow" aria-hidden="true">›</span>
+        </a>
+    }
+
+    <section class="panel order-filter-panel" aria-labelledby="order-filter-title">
+        <div class="order-section-heading"><div><p class="order-eyebrow">TRA CỨU</p><h2 id="order-filter-title">Tìm đơn hàng</h2></div></div>
+        @using (Html.BeginForm("DonHang", "Bai1", FormMethod.Get, new { @class = "order-filter-form" }))
+        {
+            <div class="order-filter-field"><label for="order">Mã đơn</label><input id="order" class="form-control" name="maDonHang" type="number" min="1" value="@ViewBag.Order" placeholder="Nhập mã đơn" /></div>
+            <div class="order-filter-field"><label for="state">Trạng thái</label><select id="state" class="form-select" name="trangThai"><option value="">Tất cả trạng thái</option>@foreach (var state in OrderRules.States){<option value="@state" selected="@(state == (string)ViewBag.State)">@OrderRules.Label(state)</option>}</select></div>
+            if (staff && Model.WarningCutoffUtc.HasValue)
+            {
+                <label class="order-overdue-toggle"><input type="checkbox" name="choXacNhanQuaHan" value="true" checked="@Model.PendingWarningOnly" /> <span>Chỉ đơn quá @Model.WarningHours giờ</span></label>
+            }
+            <button class="btn btn-primary order-filter-submit" type="submit">Lọc đơn</button>
+        }
+    </section>
+
+    <section class="panel order-results-panel" aria-labelledby="order-results-title">
+        <div class="order-section-heading order-results-heading"><div><p class="order-eyebrow">KẾT QUẢ</p><h2 id="order-results-title">@(Model.PendingWarningOnly ? "Đơn chờ xác nhận quá hạn" : "Đơn hàng")</h2></div><span class="order-results-count">@visibleCount kết quả trên trang</span></div>
+        @if (!Model.Orders.Any())
+        {
+            <div class="order-empty-state"><span aria-hidden="true">▤</span><h3>Không có đơn phù hợp</h3><p>Thử đổi mã đơn hoặc trạng thái trong bộ lọc.</p></div>
+        }
+        else
+        {
+            foreach (var group in visibleGroups)
+            {
+                <div class="order-state-group">
+                    <h3 class="order-group-title"><span class="order-state-dot order-state-dot--@group.Key"></span>@OrderRules.Label(group.Key)<span>@group.Count()</span></h3>
+                    <div class="table-responsive order-table-wrap">
+                        <table class="table order-list-table">
+                            <thead><tr><th>Mã / Ngày đặt</th><th>Người nhận</th><th>Chi nhánh</th><th>Trạng thái</th>@if (staff){<th>Thanh toán</th>}<th class="money">Tổng tiền</th><th class="order-action-heading">Thao tác</th></tr></thead>
+                            <tbody>
+                            @foreach (var order in group)
+                            {
+                                <tr>
+                                    <td><a class="order-link order-number" href="@Url.Action("ChiTiet", new { id = order.MaDonHang })">#@order.MaDonHang</a><small class="order-date">@order.NgayDat.AddHours(7).ToString("dd/MM/yyyy HH:mm")</small></td>
+                                    <td class="order-recipient-cell">@order.TenNguoiNhan</td><td><span class="order-branch">CN @order.MaChiNhanh</span></td>
+                                    <td><span class="badge order-state">@OrderRules.Label(order.TrangThai)</span>
+                                        @if (staff && Model.NowUtc.HasValue && order.TrangThai == "ChoXacNhan")
+                                        {
+                                            var waited = Model.NowUtc.Value - order.NgayDat;
+                                            <small class="order-wait-time">Đã chờ @((long)Math.Max(0, waited.TotalHours)) giờ @Math.Max(0, waited.Minutes) phút</small>
+                                            if (order.NgayDat <= Model.WarningCutoffUtc.Value) { <span class="badge bg-warning text-dark order-overdue-badge">Chờ xác nhận quá lâu</span> }
+                                        }
+                                    </td>
+                                    @if (staff)
+                                    {
+                                        string payment;
+                                        Model.PaymentStates.TryGetValue(order.MaDonHang, out payment);
+                                        <td><span class="order-payment-label">@(payment == "ChuaThanhToan" ? "Chưa thanh toán" : payment == "ThanhCong" ? (order.TrangThai == "ChoXacNhan" ? "Đã thanh toán mô phỏng, cần xem xét" : "Đã thanh toán mô phỏng") : payment == "DaHoanTien" ? "Đã hoàn tiền mô phỏng" : "Thiếu dữ liệu thanh toán, cần kiểm tra")</span></td>
+                                    }
+                                    <td class="money order-total">@((order.TongThanhToan ?? 0).ToString("N0")) đ</td>
+                                    <td class="order-action-cell"><a class="btn btn-sm btn-outline-primary order-open-link" href="@Url.Action("ChiTiet", new { id = order.MaDonHang })">@(staff ? "Xử lý đơn" : "Xem đơn") <span aria-hidden="true">›</span></a></td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        }
+        <nav class="actions order-pagination" aria-label="Phân trang đơn hàng">
+            @if (ViewBag.Page > 1) { <a href="@Url.Action("DonHang", new { page = ViewBag.Page - 1, trangThai = ViewBag.State, maDonHang = ViewBag.Order, choXacNhanQuaHan = Model.PendingWarningOnly ? (bool?)true : null })">‹ Trang trước</a> }
+            <span>Trang @ViewBag.Page / @Math.Max(1, (int)ViewBag.Pages)</span>
+            @if (ViewBag.Page < ViewBag.Pages) { <a href="@Url.Action("DonHang", new { page = ViewBag.Page + 1, trangThai = ViewBag.State, maDonHang = ViewBag.Order, choXacNhanQuaHan = Model.PendingWarningOnly ? (bool?)true : null })">Trang sau ›</a> }
+        </nav>
+    </section>
+</div>
