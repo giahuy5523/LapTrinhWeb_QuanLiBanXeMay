@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
@@ -7,7 +7,7 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Models
 {
     public class DbXeMay : DbContext
     {
-        public DbXeMay() : base(@"Data Source=ShinX\SQLEXPRESS;Initial Catalog=VinFastShop;Integrated Security=True") { }
+        public DbXeMay() : base("name=VinFastShop") { }
 
         public DbSet<LoaiXe> LoaiXes { get; set; }
         public DbSet<XeMay> XeMays { get; set; }

@@ -1,13 +1,263 @@
 @model LapTrinhWeb_QuanLiBanXeMay.Models.OrderPage
 @using LapTrinhWeb_QuanLiBanXeMay.Models
-@{Layout="~/Views/Shared/_LayoutBai1.cshtml"; ViewBag.Title="Đơn #"+Model.Don.MaDonHang;var d=Model.Don;var next=OrderRules.Next(d,Model.Staff);}
-<h1>Đơn #@d.MaDonHang <span class="badge bg-secondary fs-6">@OrderRules.Label(d.TrangThai)</span></h1>
-<section class="panel"><h2>Thông tin nhận xe</h2><p>@d.TenNguoiNhan · @d.DienThoaiNhan</p><p>@(d.HinhThucNhan=="TaiCuaHang"?"Nhận tại cửa hàng":"Giao tận nơi") · Chi nhánh @d.MaChiNhanh</p><p>@d.DiaChiNhan</p><p>Ghi chú: @d.GhiChu</p><p>Đặt lúc @d.NgayDat.AddHours(7).ToString("dd/MM/yyyy HH:mm") (Việt Nam)</p>
-<div class="table-responsive"><table class="table"><thead><tr><th>Xe / màu lúc mua</th><th>Số lượng</th><th class="money">Giá gốc</th><th class="money">Giảm / xe</th><th class="money">Thành tiền</th></tr></thead><tbody>@foreach(var c in Model.Lines){<tr><td>@c.TenXeLucMua · @c.MauLucMua</td><td>@c.SoLuong</td><td class="money">@c.GiaGoc.ToString("N0") đ</td><td class="money">@c.GiamMoiXe.ToString("N0") đ</td><td class="money">@((c.ThanhTien??0).ToString("N0")) đ</td></tr>}</tbody></table></div><p class="money">Tiền xe @d.TienHang.ToString("N0") đ + phí giao @d.PhiGiaoHang.ToString("N0") đ</p><p class="money fs-5"><strong>Tổng @((d.TongThanhToan??0).ToString("N0")) đ</strong></p></section>
-<section class="panel"><h2>Thanh toán mô phỏng</h2><p>@(Model.Payment==null?"Chưa có thông tin":Model.Payment.TrangThai)</p><small>Chức năng minh họa đồ án; không thu tiền thật.</small>
-@if(Model.Staff && OrderRules.CanPay(d, Model.Payment)) {using(Html.BeginForm("ThanhToan","Bai1",FormMethod.Post)){@Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.MaDonHang" /><button class="btn btn-outline-primary mt-2">Xác nhận thanh toán mô phỏng</button>}}</section>
-@if(next.Any()){<section class="panel"><h2>@(Model.Staff?"Cập nhật trạng thái":"Hủy đơn chờ xác nhận")</h2>@using(Html.BeginForm("TrangThai","Bai1",FormMethod.Post)){@Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.MaDonHang" /><label for="next">Trạng thái mới</label><select id="next" name="trangThaiMoi" class="form-select">@foreach(var state in next){<option value="@state">@OrderRules.Label(state)</option>}</select><label for="reason">Lý do (bắt buộc khi hủy)</label><textarea id="reason" class="form-control" name="lyDo" maxlength="500"></textarea><button class="btn btn-primary mt-3">Xác nhận cập nhật</button>}<p class="mt-2"><small>Hoàn tất cần thanh toán thành công và đủ số khung. Không hủy sau khi đã ghi xe bàn giao.</small></p></section>}
-<section class="panel"><h2>Xe bàn giao</h2>@if(!Model.Vehicles.Any()){<p>Chưa ghi xe bàn giao.</p>}else{<ul>@foreach(var g in Model.Vehicles){<li>Chi tiết #@g.MaChiTietDon · xe @g.SoThuTu · khung @g.SoKhung · máy @g.SoMay</li>}</ul>}
-@if(Model.Staff && (d.TrangThai=="DaXacNhan" || d.TrangThai=="DangGiao")){using(Html.BeginForm("BanGiao","Bai1",FormMethod.Post)){@Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.MaDonHang" /><label for="detail">Chi tiết xe</label><select id="detail" class="form-select" name="maChiTietDon">@foreach(var c in Model.Lines){<option value="@c.MaChiTietDon">#@c.MaChiTietDon @c.TenXeLucMua · @c.MauLucMua · @c.SoLuong xe</option>}</select><div class="actions"><div><label for="ordinal">Xe thứ</label><input id="ordinal" class="form-control" type="number" min="1" name="soThuTu" value="1" required /></div><div><label for="frame">Số khung</label><input id="frame" class="form-control" name="soKhung" maxlength="50" required /></div><div><label for="engine">Số máy (tùy chọn)</label><input id="engine" class="form-control" name="soMay" maxlength="50" /></div><button class="btn btn-outline-primary">Lưu xe bàn giao</button></div>}}</section>
-<section class="panel"><h2>Lịch sử đơn hàng</h2><div class="table-responsive"><table class="table"><thead><tr><th>Thời điểm (VN)</th><th>Thay đổi</th><th>Người thực hiện</th><th>Lý do</th></tr></thead><tbody>@foreach(var h in Model.History){<tr><td>@h.ThoiDiem.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</td><td>@OrderRules.Label(h.TrangThaiCu) → @OrderRules.Label(h.TrangThaiMoi)</td><td>#@h.NguoiThucHien</td><td>@h.LyDo</td></tr>}</tbody></table></div><a href="@Url.Action("DonHang")">Quay lại danh sách đơn</a></section>
+@using System.Collections.Generic
+@{
+    Layout = "~/Views/Shared/_LayoutBai1.cshtml";
+    ViewBag.Title = "Đơn #" + Model.Don.MaDonHang;
+    var d = Model.Don;
+    var next = Model.NextStates ?? new string[0];
+    var canPrepare = Model.Staff && (d.TrangThai == "DaXacNhan" || d.TrangThai == "DangGiao");
+    var paid = Model.Payment != null && Model.Payment.TrangThai == "ThanhCong";
+    var allPrepared = Model.Lines.Any() && Model.Lines.All(line => Model.Vehicles.Count(g => g.MaChiTietDon == line.MaChiTietDon && g.TrangThai != "VoHieuHoa") == line.SoLuong);
+    var allHandedOver = Model.Lines.Any() && Model.Lines.All(line => Model.Vehicles.Count(g => g.MaChiTietDon == line.MaChiTietDon && g.TrangThai == "DaBanGiao") == line.SoLuong);
+    var hasPendingPreparation = Model.Lines.Any(line => Model.Vehicles.Count(g => g.MaChiTietDon == line.MaChiTietDon && g.TrangThai != "VoHieuHoa") < line.SoLuong);
+    var canConfirmOrder = Model.Staff && d.TrangThai == "ChoXacNhan" && next.Contains("DaXacNhan");
+    var canPay = Model.Staff && OrderRules.CanPay(d, Model.Payment);
+    var canConfirmHandover = Model.Staff && OrderRules.CanConfirmHandover(d) && paid && allPrepared && Model.Vehicles.Any(g => g.TrangThai == "ChuanBi");
+    var canComplete = Model.Staff && next.Contains("HoanTat") && paid && allHandedOver;
+    var closed = d.TrangThai == "DaHuy" || d.TrangThai == "HoanTat";
+    var priorityAction = closed ? null : canConfirmOrder ? "confirm" : canPay ? "payment" : canPrepare && hasPendingPreparation ? "prepare" : canConfirmHandover ? "handover" : canComplete ? "complete" : null;
+    var otherTransitions = next.Where(state => state != "DaHuy" && state != "DaXacNhan" && state != "HoanTat").ToArray();
+    var paymentStateLabels = new Dictionary<string, string> {
+        { "ChuaThanhToan", "Chưa thanh toán" }, { "ThanhCong", "Đã thanh toán" }, { "DaHoanTien", "Đã hoàn tiền" }
+    };
+    var paymentState = Model.Payment == null ? null : Model.Payment.TrangThai;
+    var paymentLabel = paymentState == null ? "Chưa có thông tin" : paymentStateLabels.ContainsKey(paymentState) ? paymentStateLabels[paymentState] : paymentState;
+}
+<div class="purchase-page order-page order-detail-page">
+    <header class="order-detail-heading">
+        <div class="order-detail-title"><a class="order-back-link" href="@Url.Action("DonHang")">‹ Danh sách đơn</a><p class="order-eyebrow">CHI TIẾT ĐƠN HÀNG</p><h1>Đơn #@d.MaDonHang</h1><p class="order-created">Đặt lúc @d.NgayDat.AddHours(7).ToString("dd/MM/yyyy HH:mm") (giờ Việt Nam)</p></div>
+        <span class="badge order-status-badge order-status-badge--@d.TrangThai">@OrderRules.Label(d.TrangThai)</span>
+    </header>
 
+    <section class="order-workflow" aria-labelledby="workflow-title">
+        <div class="order-section-heading"><div><p class="order-eyebrow">HƯỚNG DẪN XỬ LÝ</p><h2 id="workflow-title">Các bước của đơn hàng</h2></div><p class="order-workflow-note">Thao tác tùy trạng thái và quyền.</p></div>
+        @if (closed) { <div class="order-closed-notice">@(d.TrangThai == "DaHuy" ? "Đơn đã hủy. Quy trình xử lý đã dừng." : "Đơn đã hoàn tất. Quy trình xử lý đã kết thúc.")</div> }
+        <ol class="order-step-list">
+            <li class="order-step @(d.TrangThai == "DaXacNhan" || d.TrangThai == "DangGiao" || d.TrangThai == "HoanTat" ? "is-done" : priorityAction == "confirm" ? "is-action" : canConfirmOrder ? "is-available" : "is-waiting")"><span class="order-step-number">1</span><div><h3>Xác nhận đơn</h3><strong>@(d.TrangThai == "ChoXacNhan" ? (canConfirmOrder ? (priorityAction == "confirm" ? "Việc cần xử lý" : "Có thể thực hiện") : "Đang chờ nhân viên") : d.TrangThai == "DaHuy" ? "Đã dừng" : "Đã xác nhận")</strong></div></li>
+            <li class="order-step @(paid ? "is-done" : priorityAction == "payment" ? "is-action" : canPay ? "is-available" : "is-waiting")"><span class="order-step-number">2</span><div><h3>Thanh toán</h3><strong>@(paid ? "Đã thanh toán" : canPay ? (priorityAction == "payment" ? "Việc cần xử lý" : "Có thể thực hiện") : "Chưa khả dụng")</strong></div></li>
+            <li class="order-step @(allPrepared ? "is-done" : priorityAction == "prepare" ? "is-action" : canPrepare && hasPendingPreparation ? "is-available" : "is-waiting")"><span class="order-step-number">3</span><div><h3>Chuẩn bị xe</h3><strong>@(allPrepared ? "Đã ghi đủ xe" : canPrepare && hasPendingPreparation ? (priorityAction == "prepare" ? "Việc cần xử lý" : "Có thể thực hiện") : "Chờ điều kiện")</strong></div></li>
+            <li class="order-step @(allHandedOver ? "is-done" : priorityAction == "handover" ? "is-action" : canConfirmHandover ? "is-available" : "is-waiting")"><span class="order-step-number">4</span><div><h3>Bàn giao</h3><strong>@(allHandedOver ? "Đã bàn giao đủ" : canConfirmHandover ? (priorityAction == "handover" ? "Việc cần xử lý" : "Có thể thực hiện") : "Chờ điều kiện")</strong></div></li>
+            <li class="order-step @(d.TrangThai == "HoanTat" ? "is-done" : priorityAction == "complete" ? "is-action" : canComplete ? "is-available" : "is-waiting")"><span class="order-step-number">5</span><div><h3>Hoàn tất</h3><strong>@(d.TrangThai == "HoanTat" ? "Đã hoàn tất" : canComplete ? (priorityAction == "complete" ? "Việc cần xử lý" : "Có thể thực hiện") : "Chờ điều kiện")</strong></div></li>
+        </ol>
+    </section>
+
+    <div class="order-detail-grid">
+        <main class="order-detail-main">
+            @if (closed)
+            {
+                <section class="panel order-action-panel order-read-only-panel" aria-labelledby="order-read-only-title">
+                    <p class="order-eyebrow">CHẾ ĐỘ XEM</p>
+                    <h2 id="order-read-only-title">@(d.TrangThai == "DaHuy" ? "Đơn đã hủy" : "Đơn đã hoàn tất")</h2>
+                    <p>Đơn đã kết thúc. Các thao tác xử lý không còn khả dụng.</p>
+                </section>
+            }
+            else if (priorityAction != null)
+            {
+                <section class="panel order-action-panel order-priority-action" aria-labelledby="order-priority-title">
+                    <p class="order-eyebrow">VIỆC CẦN XỬ LÝ</p>
+                    @if (priorityAction == "confirm")
+                    {
+                        <h2 id="order-priority-title">Xác nhận đơn hàng</h2>
+                        <p>Kiểm tra thông tin đơn trước khi xác nhận.</p>
+                        <form action="@Url.Action("TrangThai", "Bai1")" method="post" class="order-priority-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@d.MaDonHang" />
+                            <input type="hidden" name="trangThaiMoi" value="DaXacNhan" />
+                            <input type="hidden" name="lyDo" value="" />
+                            <button class="btn btn-primary btn-lg" type="submit">Xác nhận đơn hàng</button>
+                        </form>
+                    }
+                    else if (priorityAction == "payment")
+                    {
+                        <h2 id="order-priority-title">Ghi nhận thanh toán</h2>
+                        <p>Thanh toán mô phỏng được phép ở trạng thái hiện tại; không thu tiền thật.</p>
+                        <a class="btn btn-primary" href="#order-payment-action">Đến thao tác thanh toán</a>
+                    }
+                    else if (priorityAction == "prepare")
+                    {
+                        <h2 id="order-priority-title">Chuẩn bị xe</h2>
+                        <p>Ghi nhận số khung và số máy cho các xe còn thiếu.</p>
+                        <a class="btn btn-primary" href="#order-preparation">Đến phần chuẩn bị xe</a>
+                    }
+                    else if (priorityAction == "handover")
+                    {
+                        <h2 id="order-priority-title">Xác nhận bàn giao thực tế</h2>
+                        <p>Đã đủ điều kiện thanh toán và thông tin xe chuẩn bị.</p>
+                        <form action="@Url.Action("XacNhanBanGiao", "Bai1")" method="post" class="order-priority-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@d.MaDonHang" />
+                            <button class="btn btn-primary btn-lg" type="submit">Xác nhận bàn giao</button>
+                        </form>
+                    }
+                    else if (priorityAction == "complete")
+                    {
+                        <h2 id="order-priority-title">Hoàn tất đơn hàng</h2>
+                        <p>Đơn đã thanh toán thành công và đã bàn giao đủ xe.</p>
+                        <form action="@Url.Action("TrangThai", "Bai1")" method="post" class="order-priority-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@d.MaDonHang" />
+                            <input type="hidden" name="trangThaiMoi" value="HoanTat" />
+                            <input type="hidden" name="lyDo" value="" />
+                            <button class="btn btn-primary btn-lg" type="submit">Hoàn tất đơn hàng</button>
+                        </form>
+                    }
+                </section>
+            }
+            else
+            {
+                <section class="panel order-action-panel order-read-only-panel">
+                    <p class="order-eyebrow">TRẠNG THÁI HIỆN TẠI</p>
+                    <h2>@OrderRules.Label(d.TrangThai)</h2>
+                    <p>@(d.TrangThai == "ChoXacNhan" ? "Đơn đang chờ nhân viên có quyền xử lý." : "Hiện chưa có thao tác ưu tiên khả dụng theo quyền và dữ liệu của đơn.")</p>
+                </section>
+            }
+
+            @if (canPay)
+            {
+                <section class="panel order-action-panel order-payment" id="order-payment-action"><p class="order-eyebrow">BƯỚC 2 · THANH TOÁN</p><h2>Ghi nhận thanh toán</h2><p>Thanh toán mô phỏng cho đơn này; không thu tiền thật.</p>
+                    @using (Html.BeginForm("ThanhToan", "Bai1", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.MaDonHang" />
+                        <button class="btn btn-primary" type="submit">Xác nhận thanh toán mô phỏng</button>
+                    }
+                </section>
+            }
+
+            @if (otherTransitions.Any() || next.Contains("DaHuy"))
+            {
+                <section class="panel order-action-panel order-status-panel"><p class="order-eyebrow">THAO TÁC ĐƠN HÀNG</p><h2>Thao tác khác</h2>
+                    @if (otherTransitions.Any())
+                    {
+                        using (Html.BeginForm("TrangThai", "Bai1", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.MaDonHang" />
+                            <label for="next">Trạng thái mới</label><select id="next" name="trangThaiMoi" class="form-select">@foreach (var state in otherTransitions){<option value="@state">@OrderRules.Label(state)</option>}</select>
+                            <input type="hidden" name="lyDo" value="" />
+                            <button class="btn btn-outline-primary mt-3" type="submit">Cập nhật trạng thái</button>
+                        }
+                        <p class="order-action-help">Danh sách chỉ gồm các chuyển trạng thái còn lại theo quy tắc hiện tại; máy chủ tiếp tục kiểm tra quyền và điều kiện nghiệp vụ.</p>
+                    }
+                    @if (next.Contains("DaHuy"))
+                    {
+                        <details class="order-cancel-details">
+                            <summary>Hủy đơn hàng</summary>
+                            <div class="order-cancel-details-body">
+                                @if (Model.Staff && paid)
+                                {
+                                    <p class="alert alert-warning">Đơn đã thanh toán mô phỏng. Nếu hủy hợp lệ, hệ thống sẽ ghi nhận hoàn tiền mô phỏng và giải phóng số xe đang giữ.</p>
+                                }
+                                <p>Chỉ hủy khi đơn còn đủ điều kiện. Lý do hủy là bắt buộc.</p>
+                                @using (Html.BeginForm("TrangThai", "Bai1", FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@d.MaDonHang" />
+                                    <input type="hidden" name="trangThaiMoi" value="DaHuy" />
+                                    <label for="cancel-reason">Lý do hủy</label>
+                                    <textarea id="cancel-reason" class="form-control" name="lyDo" maxlength="500" required></textarea>
+                                    <button class="btn btn-outline-danger mt-3" type="submit">Hủy đơn hàng</button>
+                                }
+                            </div>
+                        </details>
+                    }
+                </section>
+            }
+
+            <section class="panel order-handover order-action-panel" id="order-preparation">
+                <p class="order-eyebrow">BƯỚC 3 · CHUẨN BỊ XE</p><h2>Thông tin xe chuẩn bị</h2>
+                @if (closed)
+                {
+                    <p class="order-action-help">Đơn đã kết thúc; không thể ghi hoặc hiệu chỉnh thông tin xe.</p>
+                }
+                else if (!Model.Staff)
+                {
+                    <p class="order-action-help">Chỉ nhân viên có quyền xử lý đơn tại chi nhánh mới được ghi hoặc hiệu chỉnh thông tin xe.</p>
+                }
+                else if (!canPrepare)
+                {
+                    <p class="order-action-help">Đơn hiện ở trạng thái @OrderRules.Label(d.TrangThai); trạng thái này không cho phép chuẩn bị hoặc hiệu chỉnh xe.</p>
+                }
+                else if (allPrepared)
+                {
+                    <p class="order-action-help">Đã ghi nhận đủ số xe trong các dòng chi tiết.</p>
+                }
+                @foreach (var line in Model.Lines)
+                {
+                    var vehicles = Model.Vehicles.Where(g => g.MaChiTietDon == line.MaChiTietDon).ToList();
+                    var activeVehicles = vehicles.Count(g => g.TrangThai != "VoHieuHoa");
+                    var pending = line.SoLuong - activeVehicles;
+                    <div class="order-handover-line"><h3>@line.TenXeLucMua <span>· @line.MauLucMua</span></h3><p>@activeVehicles/@line.SoLuong xe đã được ghi nhận chuẩn bị · @pending xe chưa ghi số khung</p>
+                        @foreach (var vehicle in vehicles)
+                        {
+                            var label = vehicle.TrangThai == "DaBanGiao" ? "Đã bàn giao" : vehicle.TrangThai == "ChuanBi" ? "Đang chuẩn bị" : vehicle.TrangThai == "VoHieuHoa" ? "Đã vô hiệu hóa" : vehicle.TrangThai;
+                            <article class="order-vehicle-card"><div class="order-vehicle-summary"><strong>Xe @vehicle.SoThuTu</strong><span class="order-vehicle-state">@label</span><span>Số khung: @vehicle.SoKhung</span><span>Số máy: @(vehicle.SoMay ?? "—")</span>@if (vehicle.NgayBanGiao.HasValue){<span>@vehicle.NgayBanGiao.Value.AddHours(7).ToString("dd/MM/yyyy HH:mm") (VN)</span>}</div>
+                            @if (canPrepare && vehicle.TrangThai == "ChuanBi")
+                            {
+                                <form action="@Url.Action("BanGiao", "Bai1")" method="post" class="order-handover-form">
+                                    @Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.MaDonHang" /><input type="hidden" name="maChiTietDon" value="@line.MaChiTietDon" /><input type="hidden" name="soThuTu" value="@vehicle.SoThuTu" /><input type="hidden" name="phienBan" value="@Convert.ToBase64String(vehicle.PhienBan)" />
+                                    <label>Số khung<input class="form-control" name="soKhung" value="@vehicle.SoKhung" maxlength="50" required /></label><label>Số máy<input class="form-control" name="soMay" value="@vehicle.SoMay" maxlength="50" /></label><button class="btn btn-outline-primary" type="submit">Lưu hiệu chỉnh</button>
+                                </form>
+                            }
+                            </article>
+                        }
+                        @if (canPrepare && pending > 0)
+                        {
+                            <form action="@Url.Action("BanGiao", "Bai1")" method="post" class="order-handover-form order-new-vehicle-form">
+                                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@d.MaDonHang" /><input type="hidden" name="maChiTietDon" value="@line.MaChiTietDon" />
+                                <label>Vị trí xe<input type="number" class="form-control" name="soThuTu" min="1" max="@line.SoLuong" required /></label><label>Số khung<input class="form-control" name="soKhung" maxlength="50" required /></label><label>Số máy<input class="form-control" name="soMay" maxlength="50" /></label><button class="btn btn-outline-primary" type="submit">Lưu thông tin chuẩn bị</button>
+                            </form>
+                        }
+                    </div>
+                }
+                <section class="order-handover-confirmation" id="order-handover-confirmation" aria-labelledby="order-handover-confirmation-title">
+                    <p class="order-eyebrow">BƯỚC 4 · BÀN GIAO</p>
+                    <h3 id="order-handover-confirmation-title">Xác nhận bàn giao thực tế</h3>
+                    @if (canConfirmHandover)
+                    {
+                        <p class="order-action-help">Xe đã chuẩn bị đủ và thanh toán thành công. Dùng nút xác nhận trong khối “Việc cần xử lý” phía trên.</p>
+                    }
+                    else if (closed)
+                    {
+                        <p class="order-action-help">Đơn đã kết thúc; không thể xác nhận bàn giao thêm.</p>
+                    }
+                    else if (!Model.Staff)
+                    {
+                        <p class="order-action-help">Chỉ nhân viên có quyền xử lý đơn tại chi nhánh mới được xác nhận bàn giao.</p>
+                    }
+                    else if (!OrderRules.CanConfirmHandover(d))
+                    {
+                        <p class="order-action-help">Chưa đến bước bàn giao theo trạng thái đơn và hình thức nhận xe hiện tại.</p>
+                    }
+                    else if (!paid)
+                    {
+                        <p class="order-action-help">Cần thanh toán thành công trước khi xác nhận bàn giao.</p>
+                    }
+                    else if (!Model.Lines.Any())
+                    {
+                        <p class="order-action-help">Đơn không có dòng xe để đối chiếu điều kiện bàn giao.</p>
+                    }
+                    else if (!allPrepared)
+                    {
+                        <p class="order-action-help">Cần ghi nhận đủ số xe và số khung trước khi xác nhận bàn giao.</p>
+                    }
+                    else if (!Model.Vehicles.Any(vehicle => vehicle.TrangThai == "ChuanBi"))
+                    {
+                        <p class="order-action-help">Chưa có xe ở trạng thái chuẩn bị để xác nhận bàn giao.</p>
+                    }
+                </section>
+            </section>
+        </main>
+
+        <aside class="order-detail-aside">
+            <section class="panel order-summary-card"><p class="order-eyebrow">TÓM TẮT</p><h2>Thông tin nhận xe</h2><dl class="order-recipient">
+                <div><dt>Người nhận</dt><dd>@d.TenNguoiNhan</dd></div><div><dt>Điện thoại</dt><dd>@d.DienThoaiNhan</dd></div><div><dt>Hình thức nhận</dt><dd>@(d.HinhThucNhan == "TaiCuaHang" ? "Nhận tại cửa hàng" : "Giao tận nơi")</dd></div><div><dt>Chi nhánh</dt><dd>#@d.MaChiNhanh</dd></div>
+                @if (!string.IsNullOrWhiteSpace(d.DiaChiNhan)){<div><dt>Địa chỉ</dt><dd>@d.DiaChiNhan</dd></div>}
+                @if (!string.IsNullOrWhiteSpace(d.GhiChu)){<div><dt>Ghi chú</dt><dd>@d.GhiChu</dd></div>}
+            </dl></section>
+            <section class="panel order-summary-card order-payment-summary"><p class="order-eyebrow">THANH TOÁN</p><h2>Thanh toán mô phỏng</h2><p class="order-payment-status">@paymentLabel</p><small>Chức năng minh họa đồ án; không thu tiền thật.</small></section>
+            <section class="panel order-summary-card"><p class="order-eyebrow">SẢN PHẨM</p><h2>Chi tiết xe</h2><div class="table-responsive"><table class="table order-lines-table"><thead><tr><th>Xe / màu</th><th>SL</th><th class="money">Thành tiền</th></tr></thead><tbody>@foreach (var c in Model.Lines){<tr><td>@c.TenXeLucMua <small class="d-block">@c.MauLucMua</small></td><td>@c.SoLuong</td><td class="money">@((c.ThanhTien ?? 0).ToString("N0")) đ</td></tr>}</tbody></table></div><dl class="purchase-totals order-detail-totals"><div><dt>Tiền xe</dt><dd>@d.TienHang.ToString("N0") đ</dd></div><div><dt>Phí giao</dt><dd>@d.PhiGiaoHang.ToString("N0") đ</dd></div><div class="purchase-grand-total"><dt>Tổng thanh toán</dt><dd>@((d.TongThanhToan ?? 0).ToString("N0")) đ</dd></div></dl></section>
+        </aside>
+    </div>
+
+    <section class="panel order-history-panel"><p class="order-eyebrow">NHẬT KÝ</p><h2>Lịch sử đơn hàng</h2><div class="table-responsive"><table class="table order-history-table"><thead><tr><th>Thời điểm (VN)</th><th>Thay đổi</th><th>Người thực hiện</th><th>Lý do</th></tr></thead><tbody>@foreach(var h in Model.History){<tr><td>@h.ThoiDiem.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</td><td>@OrderRules.Label(h.TrangThaiCu) → @OrderRules.Label(h.TrangThaiMoi)</td><td>#@h.NguoiThucHien</td><td>@h.LyDo</td></tr>}</tbody></table></div><a class="order-back-link" href="@Url.Action("DonHang")">‹ Quay lại danh sách đơn</a></section>
+</div>
