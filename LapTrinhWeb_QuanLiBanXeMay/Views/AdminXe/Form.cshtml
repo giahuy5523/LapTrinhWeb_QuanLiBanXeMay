@@ -10,7 +10,7 @@
     {
         @Html.AntiForgeryToken()
         if (editing) { @Html.HiddenFor(m => m.MaXe) }
-        @Html.ValidationSummary(true, "Vui lòng kiểm tra lại thông tin.", new { @class = "alert alert-danger" })
+        @Html.ValidationSummary(false, "Vui lòng kiểm tra lại thông tin.", new { @class = "alert alert-danger" })
         <div class="row g-3">
             <div class="col-md-8">
                 @Html.LabelFor(m => m.TenXe, new { @class = "form-label" })
@@ -46,6 +46,90 @@
                 <div class="form-check">@Html.CheckBoxFor(m => m.HoatDong, new { @class = "form-check-input" }) @Html.LabelFor(m => m.HoatDong, new { @class = "form-check-label" })</div>
                 <div class="form-check">@Html.CheckBoxFor(m => m.NoiBat, new { @class = "form-check-input" }) @Html.LabelFor(m => m.NoiBat, new { @class = "form-check-label" })</div>
             </div>
+                <div class="col-12">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <h2 class="h5 mb-1">Màu xe và tồn kho</h2>
+                            <p class="text-muted mb-0">Có thể chọn màu có sẵn hoặc nhập màu mới. Thiết lập số lượng bán được tại từng chi nhánh.</p>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary" id="add-vehicle-color">Thêm màu</button>
+                    </div>
+                    @if (Model.Branches == null || Model.Branches.Count == 0)
+                    {
+                        <div class="alert alert-warning">Chưa có chi nhánh hoạt động. Hãy tạo chi nhánh trước khi thêm xe bán.</div>
+                    }
+                    <datalist id="vehicle-color-options">
+                        @foreach (var colorName in Model.MauSacOptions)
+                        {
+                            <option value="@colorName"></option>
+                        }
+                    </datalist>
+                    <div class="row g-3" id="vehicle-variants">
+                        @for (int i = 0; i < Model.Variants.Count; i++)
+                        {
+                            <div class="col-12 border rounded p-3 vehicle-variant-row">
+                                @Html.HiddenFor(m => m.Variants[i].MaBienThe)
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1 me-3">
+                                        <label class="form-label" for="Variants_@(i)__TenMau">Màu xe</label>
+                                        @Html.TextBoxFor(m => m.Variants[i].TenMau, new { @class = "form-control", list = "vehicle-color-options", maxlength = "60", required = "required", placeholder = "Ví dụ: Đen nhám" })
+                                        @Html.ValidationMessageFor(m => m.Variants[i].TenMau, "", new { @class = "text-danger" })
+                                    </div>
+                                    <button type="button" class="btn btn-outline-danger remove-vehicle-color">Xóa màu</button>
+                                </div>
+                                <div class="row g-2 mt-2 align-items-center">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Ảnh màu xe</label>
+                                        <input type="file" name="Variants[@i].ImageFile" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                                        <div class="form-text">JPG, PNG hoặc WebP, tối đa 5 MB.</div>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(Model.Variants[i].ExistingImage))
+                                    {
+                                        <div class="col-md-3"><img src="@Url.Content(Model.Variants[i].ExistingImage)" alt="Ảnh màu @Model.Variants[i].TenMau" class="img-thumbnail" style="max-width:140px;max-height:100px" /></div>
+                                    }
+                                </div>
+                                <div class="row g-2 mt-2">
+                                    @for (int j = 0; j < Model.Variants[i].Stocks.Count; j++)
+                                    {
+                                        <div class="col-md-4 col-lg-3">
+                                            @Html.HiddenFor(m => m.Variants[i].Stocks[j].MaChiNhanh)
+                                            <label class="form-label">@Model.Variants[i].Stocks[j].TenChiNhanh</label>
+                                            @Html.TextBoxFor(m => m.Variants[i].Stocks[j].SoLuongTon, new { @class = "form-control", type = "number", min = "0", max = "1000000", required = "required" })
+                                            @Html.ValidationMessageFor(m => m.Variants[i].Stocks[j].SoLuongTon, "", new { @class = "text-danger" })
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <template id="vehicle-variant-template">
+                        <div class="col-12 border rounded p-3 vehicle-variant-row">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1 me-3">
+                                    <label class="form-label">Màu xe</label>
+                                    <input class="form-control" type="text" name="Variants[__INDEX__].TenMau" list="vehicle-color-options" maxlength="60" required="required" placeholder="Ví dụ: Đen nhám" />
+                                </div>
+                                <button type="button" class="btn btn-outline-danger remove-vehicle-color">Xóa màu</button>
+                            </div>
+                            <div class="row g-2 mt-2">
+                                <div class="col-md-6">
+                                    <label class="form-label">Ảnh màu xe</label>
+                                    <input type="file" name="Variants[__INDEX__].ImageFile" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                                </div>
+                            </div>
+                            <div class="row g-2 mt-2">
+                                @for (int j = 0; j < Model.Branches.Count; j++)
+                                {
+                                    <div class="col-md-4 col-lg-3">
+                                        <input type="hidden" name="Variants[__INDEX__].Stocks[@j].MaChiNhanh" value="@Model.Branches[j].MaChiNhanh" />
+                                        <label class="form-label">@Model.Branches[j].TenChiNhanh</label>
+                                        <input class="form-control" type="number" name="Variants[__INDEX__].Stocks[@j].SoLuongTon" min="0" max="1000000" value="0" required="required" />
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </template>
+                </div>
             <div class="col-12">
                 @Html.LabelFor(m => m.ImageFile, new { @class = "form-label" })
                 <input type="file" name="ImageFile" id="ImageFile" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
@@ -62,4 +146,40 @@
             </div>
         </div>
     }
+        <script>
+            (function () {
+                var container = document.getElementById("vehicle-variants");
+                var template = document.getElementById("vehicle-variant-template");
+                var addButton = document.getElementById("add-vehicle-color");
+                if (!container || !template || !addButton) return;
+
+                container.querySelectorAll(".vehicle-variant-row").forEach(function (row) {
+                    var existingId = row.querySelector('input[name$=".MaBienThe"]');
+                    var removeButton = row.querySelector(".remove-vehicle-color");
+                    if (existingId && existingId.value && removeButton) removeButton.style.display = "none";
+                });
+
+                addButton.addEventListener("click", function () {
+                    var index = container.querySelectorAll(".vehicle-variant-row").length;
+                    var html = template.innerHTML.replace(/__INDEX__/g, index);
+                    container.insertAdjacentHTML("beforeend", html);
+                });
+
+                container.addEventListener("click", function (event) {
+                    if (!event.target.classList.contains("remove-vehicle-color")) return;
+                    var row = event.target.closest(".vehicle-variant-row");
+                    var existingId = row.querySelector('input[name$=".MaBienThe"]');
+                    if (existingId && existingId.value) return;
+                    var rows = container.querySelectorAll(".vehicle-variant-row");
+                    if (rows.length <= 1) return;
+                    row.remove();
+                    rows = container.querySelectorAll(".vehicle-variant-row");
+                    rows.forEach(function (row, index) {
+                        row.querySelectorAll("[name]").forEach(function (input) {
+                            input.name = input.name.replace(/Variants\[\d+\]/, "Variants[" + index + "]");
+                        });
+                    });
+                });
+            }());
+        </script>
 </div>

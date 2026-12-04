@@ -57,7 +57,8 @@ namespace LapTrinhWeb_QuanLiBanXeMay.Filters
                     {
                         { "controller", "Account" },
                         { "action", "Login" },
-                        { "area", "" }
+                        { "area", "" },
+                        { "returnUrl", filterContext.HttpContext.Request.RawUrl }
                     });
                 return;
             }
